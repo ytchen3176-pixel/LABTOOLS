@@ -1,0 +1,1422 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>試劑物料管理</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f7f5f0;--surface:#fff;--border:#e2ddd6;--border-strong:#c8c2b8;
+  --text:#1a1815;--muted:#7a7570;--hint:#b0aaa4;
+  --teal:#0F6E56;--teal-bg:#E1F5EE;--teal-text:#085041;
+  --amber:#854F0B;--amber-bg:#FAEEDA;--amber-text:#633806;
+  --red:#A32D2D;--red-bg:#FCEBEB;--red-text:#791F1F;
+  --blue:#185FA5;--blue-bg:#E6F1FB;--blue-text:#0C447C;
+  --purple:#534AB7;--purple-bg:#EEEDFE;--purple-text:#3C3489;
+  --green:#3B6D11;--green-bg:#EAF3DE;--green-text:#27500A;
+  --r:10px;--rsm:6px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);font-size:14px}
+.topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:0 28px;height:52px;display:flex;align-items:center;justify-content:space-between;gap:12px;position:sticky;top:0;z-index:50}
+.topbar a{font-size:12px;color:var(--muted);text-decoration:none}
+.topbar h1{font-size:15px;font-weight:500}
+.topbar-right{display:flex;align-items:center;gap:10px}
+.btn{padding:6px 14px;font-size:12px;font-family:'DM Sans',sans-serif;border-radius:var(--rsm);cursor:pointer;border:1px solid var(--border-strong);background:var(--surface);color:var(--text)}
+.btn:hover{background:var(--bg)}
+.btn-primary{background:var(--teal);color:#fff;border-color:var(--teal)}
+.btn-primary:hover{background:#085041}
+.btn-sm{padding:3px 8px;font-size:11px;border-radius:4px;cursor:pointer;border:1px solid var(--border-strong);background:var(--surface);color:var(--muted);font-family:'DM Sans',sans-serif}
+.btn-sm:hover{background:var(--bg);color:var(--text)}
+.btn-aliquot{border-color:#90BFE8;color:var(--blue-text)}
+.btn-aliquot:hover{background:var(--blue-bg)}
+.btn-use{border-color:#97C459;color:var(--green-text)}
+.btn-use:hover{background:var(--green-bg)}
+.btn-detail{border-color:#c8c2b8;color:var(--muted)}
+.btn-detail:hover{background:var(--bg)}
+.layout{display:flex;min-height:calc(100vh - 52px)}
+nav{width:200px;flex-shrink:0;background:var(--surface);border-right:1px solid var(--border);padding:18px 0;position:sticky;top:52px;height:calc(100vh - 52px);overflow-y:auto}
+.nav-label{font-size:10px;font-weight:500;letter-spacing:.08em;color:var(--hint);padding:0 18px 6px;text-transform:uppercase}
+.nav-item{display:block;width:100%;text-align:left;padding:8px 18px;font-size:13px;color:var(--muted);background:transparent;border:none;cursor:pointer;border-left:2px solid transparent;font-family:'DM Sans',sans-serif;transition:all .15s}
+.nav-item:hover{color:var(--text);background:var(--bg)}
+.nav-item.active{color:var(--text);font-weight:500;border-left-color:var(--teal);background:var(--teal-bg)}
+.nav-sub{font-size:10px;color:var(--hint);margin-top:1px}
+.nav-sep{margin-top:16px;padding-top:12px;border-top:1px solid var(--border)}
+main{flex:1;padding:24px 28px;overflow-y:auto}
+.panel{display:none}.panel.active{display:block}
+.page-title{font-size:19px;font-weight:300;letter-spacing:-.03em;margin-bottom:4px}
+.page-sub{font-size:12px;color:var(--muted);margin-bottom:20px}
+.stats-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:20px}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:12px 16px}
+.stat-label{font-size:11px;color:var(--hint);margin-bottom:4px}
+.stat-val{font-family:'DM Mono',monospace;font-size:20px;font-weight:500}
+.stat-warn{color:var(--amber)}
+.stat-ok{color:var(--teal)}
+.alerts-box{margin-bottom:18px}
+.alert-item{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:var(--rsm);margin-bottom:6px;font-size:12px}
+.alert-red{background:var(--red-bg);color:var(--red-text);border:1px solid #F09595}
+.alert-amber{background:var(--amber-bg);color:var(--amber-text);border:1px solid #EF9F27}
+.alert-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+.dot-red{background:var(--red)}.dot-amber{background:var(--amber)}
+.filter-bar{display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+.filter-bar input[type=text],.filter-bar select{padding:6px 10px;font-size:13px;border:1px solid var(--border-strong);border-radius:var(--rsm);background:var(--surface);color:var(--text);outline:none;font-family:'DM Sans',sans-serif}
+.filter-bar input[type=text]{width:200px}
+.filter-bar input:focus,.filter-bar select:focus{border-color:var(--teal)}
+.tbl-wrap{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;margin-bottom:20px}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{padding:8px 10px;text-align:left;font-size:10px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--hint);border-bottom:1px solid var(--border-strong);background:var(--bg);white-space:nowrap}
+td{padding:8px 10px;border-bottom:1px solid var(--border);vertical-align:middle}
+tbody tr:last-child td{border-bottom:none}
+tbody tr:hover td{background:#fafaf8}
+.r-name{font-weight:500;color:var(--text)}
+.r-brand{font-size:11px;color:var(--hint);font-family:'DM Mono',monospace}
+.badge{display:inline-flex;align-items:center;gap:3px;font-size:10px;font-weight:500;padding:2px 7px;border-radius:20px;white-space:nowrap}
+.badge-green{background:var(--green-bg);color:var(--green-text)}
+.badge-amber{background:var(--amber-bg);color:var(--amber-text)}
+.badge-red{background:var(--red-bg);color:var(--red-text)}
+.badge-blue{background:var(--blue-bg);color:var(--blue-text)}
+.badge-gray{background:#F1EFE8;color:#5F5E5A}
+.badge-purple{background:var(--purple-bg);color:var(--purple-text)}
+.batch-id{font-family:'DM Mono',monospace;font-size:11px;color:var(--blue-text);background:var(--blue-bg);padding:1px 6px;border-radius:3px;white-space:nowrap}
+.source-link{font-family:'DM Mono',monospace;font-size:10px;color:var(--muted);background:var(--bg);padding:1px 5px;border-radius:3px;border:1px solid var(--border)}
+.mono{font-family:'DM Mono',monospace;font-size:11px}
+.stock-num{font-family:'DM Mono',monospace;font-weight:500}
+.stock-ok{color:var(--green-text)}.stock-low{color:var(--amber)}.stock-out{color:var(--red)}
+.action-btns{display:flex;gap:4px;flex-wrap:wrap}
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:100;align-items:center;justify-content:center}
+.modal-overlay.open{display:flex}
+.modal{position:relative;background:var(--surface);border-radius:var(--r);padding:24px;width:680px;max-width:95vw;max-height:90vh;overflow-y:auto;border:1px solid var(--border)}
+.modal-close{position:absolute;top:14px;right:16px;background:none;border:none;font-size:18px;cursor:pointer;color:var(--hint);line-height:1;padding:2px 6px;border-radius:4px}
+.modal-close:hover{background:var(--bg);color:var(--text)}
+.modal h2{font-size:15px;font-weight:500;margin-bottom:18px;padding-bottom:12px;border-bottom:1px solid var(--border)}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.form-full{grid-column:1/-1}
+.form-group{display:flex;flex-direction:column;gap:4px}
+.form-group label{font-size:11px;font-weight:500;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.form-group input,.form-group select,.form-group textarea{padding:7px 10px;font-size:13px;border:1px solid var(--border-strong);border-radius:var(--rsm);background:var(--surface);color:var(--text);outline:none;font-family:'DM Sans',sans-serif}
+.form-group input:focus,.form-group select:focus,.form-group textarea:focus{border-color:var(--teal)}
+.form-group textarea{resize:vertical;min-height:60px;font-size:12px}
+.form-note{font-size:11px;color:var(--hint);margin-top:2px}
+.modal-footer{display:flex;justify-content:flex-end;gap:8px;margin-top:20px;padding-top:14px;border-top:1px solid var(--border)}
+.section-sep{grid-column:1/-1;font-size:10px;font-weight:500;letter-spacing:.07em;text-transform:uppercase;color:var(--hint);padding-top:8px;border-top:1px solid var(--border);margin-top:4px}
+.calc-result{background:var(--teal-bg);border:1px solid #a0dbc8;border-radius:var(--rsm);padding:8px 12px;font-size:12px;color:var(--teal-text);font-family:'DM Mono',monospace;grid-column:1/-1}
+.date-confirm-display{font-size:12px;color:var(--teal);margin-top:3px;min-height:16px}
+.pos-grid-wrap{grid-column:1/-1}
+.pos-grid-label{font-size:11px;font-weight:500;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px}
+.pos-grid{display:grid;grid-template-columns:repeat(9,32px);gap:3px;margin-bottom:6px}
+.pos-cell{width:32px;height:28px;border:1px solid var(--border);border-radius:3px;font-size:10px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--muted);font-family:'DM Mono',monospace;transition:all .1s;user-select:none}
+.pos-cell:hover{border-color:var(--teal);background:var(--teal-bg);color:var(--teal-text)}
+.pos-cell.selected{background:var(--teal);border-color:var(--teal);color:#fff}
+.pos-cell.occupied{background:#F1EFE8;color:var(--hint);cursor:default}
+.pos-selected-display{font-size:11px;color:var(--muted);font-family:'DM Mono',monospace}
+.empty-state{text-align:center;padding:48px 20px;color:var(--hint)}
+.empty-icon{font-size:32px;margin-bottom:10px}
+.empty-text{font-size:14px}
+.detail-section{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:16px 18px;margin-bottom:12px}
+.detail-title{font-size:12px;font-weight:500;color:var(--hint);text-transform:uppercase;letter-spacing:.06em;margin-bottom:10px}
+.detail-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px}
+.detail-item{display:flex;flex-direction:column;gap:2px}
+.detail-key{font-size:10px;color:var(--hint)}
+.detail-val{font-size:13px;color:var(--text)}
+/* Detail page */
+.detail-page-header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:20px;gap:12px;flex-wrap:wrap}
+.detail-page-title{font-size:22px;font-weight:300;letter-spacing:-.03em}
+.detail-tabs{display:flex;gap:4px;margin-bottom:18px;border-bottom:1px solid var(--border)}
+.detail-tab{padding:8px 16px;font-size:13px;cursor:pointer;border:none;background:transparent;color:var(--muted);font-family:'DM Sans',sans-serif;border-bottom:2px solid transparent;margin-bottom:-1px}
+.detail-tab.active{color:var(--teal);font-weight:500;border-bottom-color:var(--teal)}
+.detail-tab-panel{display:none}.detail-tab-panel.active{display:block}
+.info-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:16px}
+.info-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:12px 16px}
+.info-card-label{font-size:10px;color:var(--hint);text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px}
+.info-card-val{font-size:16px;font-weight:500;font-family:'DM Mono',monospace}
+.info-card-sub{font-size:11px;color:var(--muted);margin-top:2px}
+.timeline{padding:0;list-style:none}
+.timeline-item{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--border);font-size:12px;align-items:flex-start}
+.timeline-item:last-child{border-bottom:none}
+.timeline-date{font-family:'DM Mono',monospace;color:var(--muted);min-width:80px;font-size:11px;padding-top:1px}
+.timeline-tubes{font-weight:500;color:var(--red-text)}
+.trend-period-btns{display:flex;gap:6px;margin-bottom:14px}
+.trend-period-btn{padding:4px 12px;font-size:12px;border-radius:20px;border:1px solid var(--border-strong);background:var(--surface);cursor:pointer;font-family:'DM Sans',sans-serif;color:var(--muted)}
+.trend-period-btn.active{background:var(--teal);color:#fff;border-color:var(--teal)}
+.purchase-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:16px 20px;margin-bottom:12px}
+.purchase-card-title{font-size:12px;font-weight:500;color:var(--hint);text-transform:uppercase;letter-spacing:.05em;margin-bottom:10px}
+.purchase-highlight{font-size:24px;font-weight:500;font-family:'DM Mono',monospace;color:var(--teal);margin-bottom:4px}
+.purchase-sub{font-size:12px;color:var(--muted)}
+.purchase-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:16px}
+.warn-banner{background:var(--amber-bg);border:1px solid #e0c88a;border-radius:var(--rsm);padding:10px 14px;font-size:12px;color:var(--amber-text);margin-bottom:12px}
+.danger-banner{background:var(--red-bg);border:1px solid #F09595;border-radius:var(--rsm);padding:10px 14px;font-size:12px;color:var(--red-text);margin-bottom:12px}
+.bar-chart{display:flex;align-items:flex-end;gap:6px;height:120px;padding:0 4px;margin-bottom:6px}
+.bar-col{display:flex;flex-direction:column;align-items:center;gap:3px;flex:1}
+.bar-rect{width:100%;background:var(--teal);border-radius:3px 3px 0 0;min-height:2px}
+.bar-label{font-size:9px;color:var(--hint);font-family:'DM Mono',monospace;text-align:center;white-space:nowrap}
+.bar-val{font-size:9px;color:var(--muted);font-family:'DM Mono',monospace}
+.no-data-hint{text-align:center;padding:32px;color:var(--hint);font-size:13px}
+/* opened badge */
+.badge-opened{background:#FFF3E0;color:#E65100;border:1px solid #FFB74D;font-size:10px;padding:1px 6px;border-radius:3px;white-space:nowrap}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a href="../index.html">← 返回首頁</a>
+  <h1>試劑物料管理</h1>
+  <div class="topbar-right">
+    <button class="btn" onclick="importData()">⬆ 匯入備份</button>
+    <button class="btn" onclick="exportData()">⬇ 匯出備份</button>
+    <button class="btn" onclick="openAddOriginalModal()">＋ 新增原管</button>
+    <button class="btn btn-primary" onclick="openAddAliquotModal(null)">＋ 新增分裝</button>
+  </div>
+  <input type="file" id="import-file-input" accept=".json" style="display:none" onchange="handleImportFile(event)">
+</div>
+
+<div class="layout">
+  <nav>
+    <div class="nav-label">庫存</div>
+    <button class="nav-item active" onclick="showPanel('original-stock',this)">
+      原管庫存
+      <div class="nav-sub">未開封 · 直接入庫</div>
+    </button>
+    <button class="nav-item" onclick="showPanel('aliquot-stock',this)">
+      分裝庫存
+      <div class="nav-sub">已配製分裝</div>
+    </button>
+    <button class="nav-item" onclick="showPanel('alerts',this)">
+      提醒通知
+      <div class="nav-sub">效期 · 低庫存</div>
+    </button>
+    <div class="nav-sep">
+      <div class="nav-label">詳情</div>
+      <button class="nav-item" id="nav-detail-btn" style="display:none" onclick="showPanel('reagent_detail',this)">
+        📊 試劑詳情
+        <div class="nav-sub" id="nav-detail-sub">—</div>
+      </button>
+    </div>
+    <div class="nav-sep">
+      <div class="nav-label">設定</div>
+      <button class="nav-item" onclick="showPanel('reagent_list',this)">
+        試劑主資料
+        <div class="nav-sub">管理試劑資訊</div>
+      </button>
+    </div>
+  </nav>
+
+  <main>
+    <!-- 原管庫存 -->
+    <div id="original-stock" class="panel active">
+      <p class="page-title">原管庫存</p>
+      <p class="page-sub">直接入庫的原瓶 / 原管，未開封或已開封待用</p>
+      <div class="filter-bar">
+        <input type="text" id="orig-search" placeholder="搜尋試劑名稱..." oninput="renderOriginal()">
+        <select id="orig-filter-status" onchange="renderOriginal()">
+          <option value="">全部狀態</option>
+          <option value="sealed">未開封</option>
+          <option value="opened">已開封</option>
+          <option value="empty">已用完</option>
+        </select>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr>
+            <th>批號</th><th>試劑</th><th>狀態</th><th>到貨日期</th><th>原廠效期</th>
+            <th>溫層/位置</th><th>數量</th><th>提醒</th><th>操作</th>
+          </tr></thead>
+          <tbody id="original-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 分裝庫存 -->
+    <div id="aliquot-stock" class="panel">
+      <p class="page-title">分裝庫存</p>
+      <p class="page-sub">已配製分裝的管數庫存</p>
+      <div class="filter-bar">
+        <input type="text" id="aliq-search" placeholder="搜尋試劑名稱..." oninput="renderAliquot()">
+        <select id="aliq-filter-status" onchange="renderAliquot()">
+          <option value="">全部狀態</option>
+          <option value="ok">庫存正常</option>
+          <option value="low">庫存偏低</option>
+          <option value="expiring">效期快到</option>
+          <option value="expired">已過期</option>
+        </select>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr>
+            <th>批號</th><th>試劑</th><th>來源原管</th><th>分裝日期</th>
+            <th>溫層</th><th>格位</th><th>管數</th><th>效期</th><th>配製資訊</th><th>操作</th>
+          </tr></thead>
+          <tbody id="aliquot-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 提醒 -->
+    <div id="alerts" class="panel">
+      <p class="page-title">提醒通知</p>
+      <p class="page-sub">效期前 30 天 · 低於提醒管數</p>
+      <div id="alerts-content"></div>
+    </div>
+
+    <!-- 試劑詳情 -->
+    <div id="reagent_detail" class="panel">
+      <div id="detail-content"></div>
+    </div>
+
+    <!-- 試劑主資料 -->
+    <div id="reagent_list" class="panel">
+      <p class="page-title">試劑主資料</p>
+      <p class="page-sub">下拉選單的試劑庫</p>
+      <div style="margin-bottom:12px"><button class="btn" onclick="openAddReagentModal()">＋ 新增自訂試劑</button></div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>試劑名稱</th><th>廠牌</th><th>貨號</th><th>Stock 濃度</th><th>建議溫層</th><th>避光</th><th>即用型</th><th>分裝後效期</th><th>用途</th><th></th></tr></thead>
+          <tbody id="reagent-list-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- ═══ 新增原管 MODAL ═══ -->
+<div class="modal-overlay" id="add-original-modal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('add-original-modal')" title="關閉">✕</button>
+    <h2>新增原管入庫</h2>
+    <div class="form-grid">
+      <div class="form-group form-full">
+        <label>試劑名稱 *</label>
+        <select id="o-reagent" onchange="onOrigReagentSelect()">
+          <option value="">— 選擇試劑 —</option>
+        </select>
+        <input type="text" id="o-new-name" placeholder="輸入新試劑名稱..." style="display:none;margin-top:6px">
+        <span class="form-note" id="o-new-name-hint" style="display:none;color:var(--teal)">新試劑將同步加入主資料庫</span>
+      </div>
+      <div class="form-group">
+        <label>廠牌</label>
+        <input type="text" id="o-brand">
+      </div>
+      <div class="form-group">
+        <label>貨號</label>
+        <input type="text" id="o-catalog">
+      </div>
+      <div class="form-group">
+        <label>到貨日期</label>
+        <input type="date" id="o-arrive-picker" style="width:100%" onchange="confirmDate('o-arrive-picker','o-arrive','o-arrive-disp')">
+        <input type="hidden" id="o-arrive">
+        <div class="date-confirm-display" id="o-arrive-disp"></div>
+        <label style="display:flex;align-items:center;gap:6px;margin-top:4px;font-size:12px;font-weight:400;color:var(--muted);text-transform:none;letter-spacing:0;cursor:pointer">
+          <input type="checkbox" id="o-arrive-unk" onchange="if(this.checked){document.getElementById('o-arrive').value='';document.getElementById('o-arrive-disp').textContent='未知';document.getElementById('o-arrive-picker').disabled=true;}else{document.getElementById('o-arrive-disp').textContent='';document.getElementById('o-arrive-picker').disabled=false;}">
+          日期未知
+        </label>
+      </div>
+      <div class="form-group">
+        <label>原廠效期</label>
+        <input type="date" id="o-expiry-picker" style="width:100%" onchange="confirmDate('o-expiry-picker','o-expiry','o-expiry-disp')">
+        <input type="hidden" id="o-expiry">
+        <div class="date-confirm-display" id="o-expiry-disp"></div>
+        <label style="display:flex;align-items:center;gap:6px;margin-top:4px;font-size:12px;font-weight:400;color:var(--muted);text-transform:none;letter-spacing:0;cursor:pointer">
+          <input type="checkbox" id="o-expiry-unk" onchange="if(this.checked){document.getElementById('o-expiry').value='';document.getElementById('o-expiry-disp').textContent='未知';document.getElementById('o-expiry-picker').disabled=true;}else{document.getElementById('o-expiry-disp').textContent='';document.getElementById('o-expiry-picker').disabled=false;}">
+          效期未知
+        </label>
+        <span class="form-note">瓶身標示的 expiry date</span>
+      </div>
+      <div class="form-group">
+        <label>溫層 *</label>
+        <input type="text" id="o-temp" placeholder="例：-80°C、-20°C、4°C、RT">
+      </div>
+      <div class="form-group">
+        <label>儲存位置（選填）</label>
+        <input type="text" id="o-location" placeholder="例：-80°C 冰箱 A 架">
+      </div>
+      <div class="form-group">
+        <label>避光儲存</label>
+        <select id="o-light">
+          <option value="false">否</option><option value="true">是 ⚠️</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>進貨數量 *</label>
+        <div style="display:flex;gap:6px">
+          <input type="number" id="o-qty" placeholder="例：3" min="1" style="flex:1" oninput="onOrigQtyChange()">
+          <select id="o-qty-unit" style="width:70px;padding:7px 6px;font-size:13px;border:1px solid var(--border-strong);border-radius:var(--rsm);background:var(--surface);color:var(--text);outline:none;font-family:'DM Sans',sans-serif">
+            <option value="瓶">瓶</option><option value="管">管</option>
+            <option value="盒">盒</option><option value="包">包</option>
+          </select>
+        </div>
+        <div id="o-qty-preview" style="font-size:11px;color:var(--teal);margin-top:4px;font-family:'DM Mono',monospace"></div>
+        <span class="form-note">每瓶/管各自產生一個批號</span>
+      </div>
+      <div class="form-group">
+        <label>庫存提醒</label>
+        <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:12px;color:var(--muted);font-weight:400;text-transform:none;letter-spacing:0;margin-bottom:6px">
+          <input type="checkbox" id="o-no-alert" onchange="document.getElementById('o-alert-wrap').style.display=this.checked?'none':'block';if(this.checked)document.getElementById('o-alert-threshold').value=''">
+          不需要提醒
+        </label>
+        <div id="o-alert-wrap">
+          <input type="number" id="o-alert-threshold" placeholder="例：2（剩幾瓶提醒）" min="1" style="width:100%;padding:7px 10px;font-size:13px;border:1px solid var(--border-strong);border-radius:var(--rsm);background:var(--surface);color:var(--text);outline:none;font-family:'DM Sans',sans-serif">
+          <span class="form-note">留空則預設 2 瓶</span>
+        </div>
+      </div>
+      <div class="form-group form-full">
+        <label>備注</label>
+        <textarea id="o-note" placeholder="注意事項..."></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal('add-original-modal')">取消</button>
+      <button class="btn btn-primary" onclick="saveOriginal()">確認入庫</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ 新增分裝 MODAL ═══ -->
+<div class="modal-overlay" id="add-aliquot-modal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('add-aliquot-modal')" title="關閉">✕</button>
+    <h2 id="aliquot-modal-title">新增分裝批次</h2>
+    <div class="form-grid">
+
+      <div class="form-group form-full">
+        <label>試劑名稱 *</label>
+        <select id="a-reagent" onchange="onAliqReagentSelect()">
+          <option value="">— 選擇試劑 —</option>
+        </select>
+      </div>
+
+      <!-- 來源原管 -->
+      <div class="form-group form-full" id="a-source-wrap">
+        <label>來源原管</label>
+        <select id="a-source-batch">
+          <option value="">— 無 / 全新配製 —</option>
+        </select>
+        <span class="form-note">若從已入庫原管取出分裝，請選擇批號（選擇後該原管標記為「已開封」）</span>
+      </div>
+
+      <div class="section-sep">配製資訊（從主資料庫帶出，可修改）</div>
+
+      <div class="form-group form-full" id="a-solvent-wrap" style="display:none;background:var(--bg);border:1px solid var(--border);border-radius:var(--rsm);padding:10px 14px">
+        <div style="display:flex;flex-wrap:wrap;gap:12px">
+          <div style="flex:2;min-width:160px">
+            <div style="font-size:10px;color:var(--hint);text-transform:uppercase;letter-spacing:.05em;margin-bottom:3px">建議溶劑</div>
+            <input type="text" id="a-solvent" style="width:100%;padding:4px 8px;font-size:12px;border:1px solid var(--border);border-radius:4px;background:var(--surface);font-family:'DM Sans',sans-serif;outline:none" placeholder="—">
+          </div>
+          <div>
+            <div style="font-size:10px;color:var(--hint);text-transform:uppercase;letter-spacing:.05em;margin-bottom:3px">可 Vortex</div>
+            <select id="a-vortex" style="padding:4px 8px;font-size:12px;border:1px solid var(--border);border-radius:4px;background:var(--surface);font-family:'DM Sans',sans-serif;outline:none">
+              <option value="">未知</option><option value="yes">✅ 可</option>
+              <option value="gentle">⚠️ 輕搖</option><option value="no">❌ 不可</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>廠牌</label>
+        <input type="text" id="a-brand">
+      </div>
+      <div class="form-group">
+        <label>貨號</label>
+        <input type="text" id="a-catalog">
+      </div>
+      <div class="form-group">
+        <label>原始重量</label>
+        <div style="display:flex;gap:6px">
+          <input type="number" id="a-raw-weight" placeholder="例：1" min="0" step="0.1" style="flex:1" oninput="calcAliqConc()">
+          <select id="a-raw-weight-unit" style="width:60px;padding:7px 6px;font-size:13px;border:1px solid var(--border-strong);border-radius:var(--rsm);background:var(--surface);color:var(--text);outline:none;font-family:'DM Sans',sans-serif" onchange="calcAliqConc()">
+            <option value="mg">mg</option><option value="µg">µg</option><option value="g">g</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>溶解後總體積</label>
+        <div style="display:flex;gap:6px">
+          <input type="number" id="a-total-vol" placeholder="例：1000" min="0" step="0.1" style="flex:1" oninput="calcAliqConc()">
+          <select id="a-total-vol-unit" style="width:60px;padding:7px 6px;font-size:13px;border:1px solid var(--border-strong);border-radius:var(--rsm);background:var(--surface);color:var(--text);outline:none;font-family:'DM Sans',sans-serif" onchange="calcAliqConc()">
+            <option value="µl">µl</option><option value="ml">ml</option>
+          </select>
+        </div>
+      </div>
+      <div id="a-calc-conc-result" class="calc-result" style="display:none"></div>
+      <div class="form-group">
+        <label>Stock 濃度（自動或手填）</label>
+        <input type="text" id="a-conc" placeholder="例：1.0 mg/ml">
+      </div>
+      <div class="form-group">
+        <label>每管分裝體積</label>
+        <div style="display:flex;gap:6px">
+          <input type="number" id="a-vol" placeholder="例：100" min="0" step="0.1" style="flex:1">
+          <select id="a-vol-unit" style="width:60px;padding:7px 6px;font-size:13px;border:1px solid var(--border-strong);border-radius:var(--rsm);background:var(--surface);color:var(--text);outline:none;font-family:'DM Sans',sans-serif">
+            <option value="µl">µl</option><option value="ml">ml</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>分裝管數 *</label>
+        <input type="number" id="a-tubes" placeholder="例：20" min="1">
+      </div>
+
+      <div class="section-sep">分裝批次資訊</div>
+
+      <div class="form-group">
+        <label>分裝日期</label>
+        <input type="date" id="a-aliquot-picker" style="width:100%" onchange="confirmDate('a-aliquot-picker','a-aliquot','a-aliquot-disp')">
+        <input type="hidden" id="a-aliquot">
+        <div class="date-confirm-display" id="a-aliquot-disp"></div>
+      </div>
+      <div class="form-group">
+        <label>分裝後效期</label>
+        <input type="date" id="a-expiry-aliquot-picker" style="width:100%" onchange="confirmDate('a-expiry-aliquot-picker','a-expiry-aliquot','a-expiry-aliquot-disp')">
+        <input type="hidden" id="a-expiry-aliquot">
+        <div class="date-confirm-display" id="a-expiry-aliquot-disp"></div>
+        <span class="form-note" id="a-expiry-hint"></span>
+      </div>
+      <div class="form-group">
+        <label>分裝溫層 *</label>
+        <select id="a-temp" onchange="onAliqTempChange()">
+          <option value="-20°C">-20°C</option>
+          <option value="-80°C">-80°C（儲藏室）</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>避光儲存</label>
+        <select id="a-light">
+          <option value="false">否</option><option value="true">是 ⚠️</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>庫存提醒</label>
+        <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:12px;color:var(--muted);font-weight:400;text-transform:none;letter-spacing:0;margin-bottom:6px">
+          <input type="checkbox" id="a-no-alert" onchange="document.getElementById('a-alert-wrap').style.display=this.checked?'none':'block';if(this.checked)document.getElementById('a-alert-threshold').value=''">
+          不需要提醒
+        </label>
+        <div id="a-alert-wrap">
+          <input type="number" id="a-alert-threshold" placeholder="例：5（剩幾管提醒）" min="1" style="width:100%;padding:7px 10px;font-size:13px;border:1px solid var(--border-strong);border-radius:var(--rsm);background:var(--surface);color:var(--text);outline:none;font-family:'DM Sans',sans-serif">
+          <span class="form-note">留空則預設 5 管</span>
+        </div>
+      </div>
+
+      <div class="section-sep">盒子 &amp; 格位</div>
+      <div class="form-group">
+        <label>盒子名稱</label>
+        <select id="a-box-select" onchange="onAliqBoxSelect()">
+          <option value="">— 選擇盒子 —</option>
+        </select>
+        <input type="text" id="a-box-new" placeholder="輸入新盒子名稱..." style="display:none;margin-top:6px">
+      </div>
+      <div class="form-group form-full"><!-- spacer --></div>
+      <div class="pos-grid-wrap">
+        <div class="pos-grid-label">格位選取（11-99，左上=11，右上=19，左下=91，右下=99）</div>
+        <div class="pos-grid" id="a-pos-grid"></div>
+        <div class="pos-selected-display" id="a-pos-display">尚未選取</div>
+      </div>
+
+      <div class="form-group form-full">
+        <label>備注</label>
+        <textarea id="a-note" placeholder="配製注意事項..."></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal('add-aliquot-modal')">取消</button>
+      <button class="btn btn-primary" onclick="saveAliquot()">確認新增</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ 取用 MODAL ═══ -->
+<div class="modal-overlay" id="use-modal">
+  <div class="modal" style="width:520px">
+    <button class="modal-close" onclick="closeModal('use-modal')" title="關閉">✕</button>
+    <h2>取用試劑</h2>
+    <div style="background:var(--bg);border-radius:var(--rsm);padding:10px 14px;font-size:12px;color:var(--muted);margin-bottom:14px" id="use-info"></div>
+    <div style="margin-bottom:10px">
+      <div class="pos-grid-label" style="font-size:11px;font-weight:500;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px">點選要取走的格位（可多選）</div>
+      <div class="pos-grid" id="use-pos-grid"></div>
+      <div class="pos-selected-display" id="use-pos-display" style="margin-top:4px">尚未選取</div>
+    </div>
+    <div class="form-grid">
+      <div class="form-group form-full">
+        <label>取用日期</label>
+        <input type="date" id="use-date" style="width:100%" onchange="confirmDate('use-date','use-date-val','use-date-disp')">
+        <input type="hidden" id="use-date-val">
+        <div class="date-confirm-display" id="use-date-disp"></div>
+      </div>
+      <div class="form-group form-full">
+        <label>備注</label>
+        <input type="text" id="use-note" placeholder="用途說明（選填）">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal('use-modal')">取消</button>
+      <button class="btn btn-primary" onclick="confirmUse()">確認取用</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ 新增試劑主資料 MODAL ═══ -->
+<div class="modal-overlay" id="add-reagent-modal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('add-reagent-modal')" title="關閉">✕</button>
+    <h2>新增自訂試劑</h2>
+    <div class="form-grid">
+      <div class="form-group form-full"><label>試劑名稱 *</label><input type="text" id="nr-name"></div>
+      <div class="form-group"><label>廠牌</label><input type="text" id="nr-brand"></div>
+      <div class="form-group"><label>貨號</label><input type="text" id="nr-catalog"></div>
+      <div class="form-group"><label>Stock 濃度</label><input type="text" id="nr-conc"></div>
+      <div class="form-group"><label>建議溫層</label><input type="text" id="nr-temp" placeholder="例：-20°C"></div>
+      <div class="form-group"><label>避光</label>
+        <select id="nr-light"><option value="false">否</option><option value="true">是 ⚠</option></select>
+      </div>
+      <div class="form-group form-full">
+        <label>即用型（無需配製）</label>
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;font-weight:400;color:var(--text);text-transform:none;letter-spacing:0;margin-top:4px">
+          <input type="checkbox" id="nr-ready-to-use"> 勾選表示此試劑直接入庫，無需溶解配製
+        </label>
+      </div>
+      <div class="form-group form-full"><label>分裝後效期說明</label><input type="text" id="nr-shelf" placeholder="例：-20°C: 3個月"></div>
+      <div class="form-group form-full"><label>用途</label><input type="text" id="nr-usage"></div>
+      <div class="form-group form-full"><label>注意事項</label><textarea id="nr-notes"></textarea></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal('add-reagent-modal')">取消</button>
+      <button class="btn btn-primary" onclick="saveNewReagent()">新增</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ 領用提醒 MODAL ═══ -->
+<div class="modal-overlay" id="use-reminder-modal">
+  <div class="modal" style="max-width:420px">
+    <button class="modal-close" onclick="closeModal('use-reminder-modal')" title="關閉">✕</button>
+    <h2 style="font-size:15px;margin-bottom:4px">💡 領用提醒</h2>
+    <div style="font-size:12px;color:var(--muted);margin-bottom:14px" id="use-reminder-reagent"></div>
+    <div style="background:var(--amber-bg);border:1px solid #e0c88a;border-radius:8px;padding:14px;font-size:13px;line-height:1.7;white-space:pre-wrap" id="use-reminder-text"></div>
+    <div class="modal-footer" style="margin-top:16px">
+      <button class="btn btn-primary" onclick="closeModal('use-reminder-modal')">知道了</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══ Master Reagent Database ═══
+const MASTER_REAGENTS_DEFAULT = [
+  {id:'r001',name:'MesenCult ACF',brand:'StemCell',catalog:'5445',conc:'1X',temp:'2-8°C',light:false,shelf:'即用型',usage:'米色Precursor',notes:'即用型培養基',readyToUse:true},
+  {id:'r002',name:'SB431542',brand:'MedChemExpress',catalog:'HY-10431',conc:'10 mM (DMSO)',temp:'-20°C',light:true,shelf:'-20°C: 1個月; -80°C: 6個月',usage:'米色/棕色',notes:'TGF-β受體抑制劑；避光'},
+  {id:'r003',name:'IL-4',brand:'R&D Systems',catalog:'204-IL',conc:'10 µM',temp:'-20~-70°C',light:false,shelf:'-20°C: 3個月; -70°C: 12個月',usage:'米色Precursor',notes:'回溶100-200µg/mL in PBS；避免反覆凍融'},
+  {id:'r004',name:'DMEM (高糖)',brand:'Gibco',catalog:'10313021',conc:'1X',temp:'2-8°C',light:false,shelf:'—',usage:'米色Induction/Maintenance',notes:'即用型',readyToUse:true},
+  {id:'r005',name:'FBS',brand:'Gibco',catalog:'—',conc:'—',temp:'-10°C以下',light:false,shelf:'—',usage:'米色Induction',notes:'分裝50ml，避免反覆凍融',readyToUse:true},
+  {id:'r006',name:'Insulin (Actrapid)',brand:'Novo Nordisk',catalog:'—',conc:'600 µM (100IU/ml)',temp:'2-8°C',light:false,shelf:'開封後4週',usage:'米色Induction/Maintenance',notes:'藥品級；原瓶不分裝；不可冷凍',readyToUse:true},
+  {id:'r007',name:'T3 (鈉鹽)',brand:'MP Biomedicals',catalog:'194585',conc:'1 µM (工作液)',temp:'-20°C',light:true,shelf:'-20°C: 30天; -80°C: 6個月',usage:'米色/棕色BA1/BA2',notes:'兩步稀釋：NaOH→培養基；輕搖不vortex；避光'},
+  {id:'r008',name:'Rosiglitazone',brand:'MedChemExpress',catalog:'HY-17386',conc:'5 mM (DMSO)',temp:'-20°C',light:true,shelf:'-20°C: 1個月; -80°C: 6個月',usage:'米色/棕色BA1/BA2',notes:'PPARγ激動劑；避光'},
+  {id:'r009',name:'IBMX',brand:'Sigma',catalog:'I5879',conc:'500 mM (DMSO)',temp:'-20°C',light:false,shelf:'-20°C: 6個月',usage:'米色/棕色BA1/BA2',notes:'DMSO溶解，需加溫超聲助溶'},
+  {id:'r010',name:'Dexamethasone',brand:'MedChemExpress',catalog:'HY-14648',conc:'5 mM (DMSO)',temp:'-20°C',light:true,shelf:'-20°C: 1個月; -80°C: 6個月',usage:'米色/棕色BA1/BA2',notes:'糖皮質激素；避光'},
+  {id:'r011',name:'Indomethacin',brand:'MedChemExpress',catalog:'HY-14397',conc:'125 mM',temp:'-80°C',light:true,shelf:'-80°C: 6個月; -20°C: 1個月',usage:'米色Induction',notes:'需避光+氮氣保存；0.22µm過濾'},
+  {id:'r012',name:'Exosome-free FBS',brand:'Gibco',catalog:'A2720801',conc:'—',temp:'≤-10°C',light:false,shelf:'—',usage:'米色Maintenance',notes:'One Shot 50ml；不可反覆凍融',readyToUse:true},
+  {id:'r013',name:'DMEM/F12 (no Glutamine)',brand:'Gibco',catalog:'21331020',conc:'1X',temp:'4°C',light:false,shelf:'—',usage:'棕色DM',notes:'即用型',readyToUse:true},
+  {id:'r014',name:'Probumin BSA Media Grade',brand:'GoldBio',catalog:'A-420-50',conc:'—',temp:'室溫(乾粉)',light:false,shelf:'—',usage:'棕色DM',notes:'稱量時避免粉塵吸入'},
+  {id:'r015',name:'PS (Penicillin-Streptomycin)',brand:'Gibco',catalog:'15140122',conc:'100x',temp:'-20°C',light:false,shelf:'—',usage:'棕色DM',notes:'直接取用1x',readyToUse:true},
+  {id:'r016',name:'Amphotericin B',brand:'Gibco',catalog:'15290026',conc:'250 µg/ml',temp:'-20°C',light:false,shelf:'—',usage:'棕色DM',notes:'直接取用1x',readyToUse:true},
+  {id:'r017',name:'MEM-NEAA',brand:'Gibco',catalog:'11140050',conc:'100x',temp:'2-8°C',light:false,shelf:'—',usage:'棕色DM',notes:'直接取用1x',readyToUse:true},
+  {id:'r018',name:'Trace Elements A',brand:'Corning',catalog:'25-021-CI',conc:'1000x',temp:'2-8°C',light:false,shelf:'—',usage:'棕色DM',notes:'直接取用1x',readyToUse:true},
+  {id:'r019',name:'Trace Elements B',brand:'Corning',catalog:'25-022-CI',conc:'1000x',temp:'2-8°C',light:false,shelf:'—',usage:'棕色DM',notes:'直接取用1x',readyToUse:true},
+  {id:'r020',name:'Trace Elements C',brand:'Corning',catalog:'25-023-CI',conc:'100x',temp:'2-8°C',light:false,shelf:'—',usage:'棕色DM',notes:'直接取用1x',readyToUse:true},
+  {id:'r021',name:'L-ascorbic acid 2-phosphate',brand:'Sigma',catalog:'A8960',conc:'—',temp:'4°C (乾粉)',light:true,shelf:'—',usage:'棕色DM',notes:'需避光'},
+  {id:'r022',name:'Transferrin (HOLO)',brand:'R&D Systems',catalog:'2914-HT-100MG',conc:'20 mg/ml',temp:'-20°C至-70°C',light:false,shelf:'-20°C: 1年',usage:'棕色DM',notes:'溶於去離子水'},
+  {id:'r023',name:'2-Mercaptoethanol',brand:'Sigma',catalog:'M3148',conc:'14.3M→1M (工作液)',temp:'4°C',light:false,shelf:'工作液1週; 原液-80°C: 6個月',usage:'棕色DM',notes:'稀釋：69.9µl原液+930.1µl水=1M工作液'},
+  {id:'r024',name:'GlutaGRO',brand:'Corning',catalog:'25-015-CI',conc:'200mM (100x)',temp:'2-8°C',light:false,shelf:'—',usage:'棕色DM',notes:'直接取用1x',readyToUse:true},
+  {id:'r025',name:'Human IGF-I LR3',brand:'Peprotech',catalog:'100-11R3-1MG',conc:'100 µg/ml',temp:'-80°C',light:true,shelf:'-20°C: 3個月; -80°C: 3個月',usage:'棕色CMM/MIM/PIM/BA1/BA2',notes:'去離子水+0.1% BSA回溶；不可vortex；避光'},
+  {id:'r026',name:'FGF2 (bFGF)',brand:'R&D Systems',catalog:'4114-TC',conc:'100 µg/ml',temp:'-20°C至-70°C',light:false,shelf:'-20°C: 3個月; -80°C: 3個月',usage:'棕色CMM/MIM/PIM/BA1/BA2',notes:'極不穩定；DPBS+0.1% BSA回溶；不可vortex'},
+  {id:'r027',name:'Activin A',brand:'R&D Systems',catalog:'338-AC-010/CF',conc:'100 µg/ml',temp:'-20°C至-70°C',light:false,shelf:'-20°C: 3個月',usage:'棕色CMM',notes:'4mM HCl回溶；不可vortex'},
+  {id:'r028',name:'Heregulinβ-1',brand:'Peprotech',catalog:'AF-100-03-50UG',conc:'100 µg/ml',temp:'-20°C至-70°C',light:true,shelf:'-20°C: 3個月; -80°C: 3個月',usage:'棕色CMM',notes:'去離子水回溶；不可vortex；避光'},
+  {id:'r029',name:'BMP4',brand:'R&D Systems',catalog:'314-BP-050/CF',conc:'100 µg/ml',temp:'-20°C至-70°C',light:false,shelf:'-20°C: 3個月; -80°C: 3個月',usage:'棕色MIM',notes:'4mM HCl回溶；靜置10-15分鐘'},
+  {id:'r030',name:'Rapamycin',brand:'Tocris',catalog:'1292',conc:'1 mM (DMSO)',temp:'-20°C',light:false,shelf:'-20°C: 1個月; -80°C: 6個月',usage:'棕色MIM/PIM',notes:'DMSO溶解'},
+  {id:'r031',name:'Noggin',brand:'R&D Systems',catalog:'6057-NG-100/CF',conc:'100 µg/ml',temp:'-20°C至-70°C',light:false,shelf:'-20°C: 3個月; -80°C: 3個月',usage:'棕色PIM',notes:'PBS+0.1% BSA回溶'},
+  {id:'r032',name:'Forskolin',brand:'Tocris',catalog:'1099',conc:'25 mM (DMSO)',temp:'-20°C',light:true,shelf:'-20°C: 3個月',usage:'棕色PIM',notes:'DMSO溶解；避光'},
+  {id:'r033',name:'WNT3a',brand:'R&D Systems',catalog:'5036-WN-500/CF',conc:'100 µg/ml',temp:'-20°C至-70°C',light:false,shelf:'-20°C: 3個月; -80°C: 3個月',usage:'棕色PIM',notes:'PBS+0.1% BSA回溶'},
+  {id:'r034',name:'BIO',brand:'Tocris',catalog:'3194',conc:'10 mM (DMSO)',temp:'-20°C',light:true,shelf:'-20°C: 3個月',usage:'棕色PIM',notes:'DMSO溶解；GSK-3抑制劑；避光'},
+  {id:'r035',name:'BMP7',brand:'R&D Systems',catalog:'354-BP-010/CF',conc:'100 µg/ml',temp:'-20°C至-70°C',light:false,shelf:'-20°C: 3個月; -80°C: 3個月',usage:'棕色BA1/BA2',notes:'4mM HCl回溶'},
+  {id:'r036',name:'Y-27632',brand:'MedChemExpress',catalog:'HY-10583',conc:'1 mM (H₂O)',temp:'-20°C',light:false,shelf:'-80°C: 6個月; -20°C: 1個月',usage:'棕色CMM/BA1/BA2',notes:'H₂O溶解；充氮保存'},
+  {id:'r037',name:'Chemically Defined Lipid Concentrate',brand:'Thermo Fisher (Gibco)',catalog:'11905031',conc:'1:500使用',temp:'2-8°C',light:true,shelf:'2-8°C: 12個月',usage:'棕色BA2',notes:'即用型；避光',readyToUse:true},
+];
+
+const REAGENT_SOLVENT = {'r002':'DMSO','r007':'','r008':'DMSO','r009':'DMSO','r010':'DMSO','r011':'DMSO','r022':'去離子水','r023':'','r025':'去離子水+0.1% BSA','r026':'DPBS+0.1% BSA','r027':'4 mM HCl','r028':'去離子水','r029':'4 mM HCl','r030':'DMSO','r031':'PBS+0.1% BSA','r032':'DMSO','r033':'PBS+0.1% BSA','r034':'DMSO','r035':'4 mM HCl','r036':'H₂O'};
+const REAGENT_VORTEX  = {'r007':'gentle','r025':'no','r026':'no','r027':'no','r028':'no'};
+
+// ═══ State ═══
+function loadState() {
+  try {
+    const r=localStorage.getItem('reagent_master');
+    const o=localStorage.getItem('original_batches');
+    const a=localStorage.getItem('aliquot_batches');
+    return {
+      masterReagents: r?JSON.parse(r):JSON.parse(JSON.stringify(MASTER_REAGENTS_DEFAULT)),
+      originals: o?JSON.parse(o):[],
+      aliquots: a?JSON.parse(a):[]
+    };
+  } catch(e) { return {masterReagents:JSON.parse(JSON.stringify(MASTER_REAGENTS_DEFAULT)),originals:[],aliquots:[]}; }
+}
+function saveState() {
+  localStorage.setItem('reagent_master',JSON.stringify(STATE.masterReagents));
+  localStorage.setItem('original_batches',JSON.stringify(STATE.originals));
+  localStorage.setItem('aliquot_batches',JSON.stringify(STATE.aliquots));
+}
+let STATE = loadState();
+let aliqSelectedPositions = [];
+let currentUseBatchId = null;
+let currentDetailReagentId = null;
+let currentDetailPeriod = 90;
+
+// ═══ Helpers ═══
+function today() { return new Date().toISOString().split('T')[0]; }
+function daysUntil(d) { if(!d) return null; return Math.ceil((new Date(d)-new Date(today()))/86400000); }
+function fmtDate(d) { return d?d.replace(/-/g,'/'):'—'; }
+function getMaster(id) { return STATE.masterReagents.find(r=>r.id===id); }
+
+function confirmDate(pickerId,hiddenId,displayId) {
+  const val=document.getElementById(pickerId).value;
+  const h=document.getElementById(hiddenId);
+  const d=document.getElementById(displayId);
+  if(!val){if(h)h.value='';if(d)d.textContent='';return;}
+  if(h) h.value=val;
+  const [y,m,dd]=val.split('-');
+  if(d) d.textContent='✓ '+y+'/'+m+'/'+dd;
+}
+
+function tempChip(t) {
+  if(!t) return '—';
+  const col=t.includes('-80')?'#0C447C':t.includes('-20')?'#534AB7':t.includes('4')||t.includes('2-8')?'#085041':'#633806';
+  return `<span style="font-size:10px;padding:1px 6px;border-radius:3px;border:1px solid ${col}22;color:${col};background:${col}11;white-space:nowrap">${t}</span>`;
+}
+
+function genOrigBatchCode(reagentId) {
+  const dateStr=today().replace(/-/g,'');
+  const prefix=dateStr+'-';
+  const existing=STATE.originals.filter(b=>b.reagentId===reagentId&&b.batchCode&&b.batchCode.startsWith(prefix)).map(b=>parseInt(b.batchCode.split('-')[1])||0);
+  const next=existing.length>0?Math.max(...existing)+1:1;
+  return prefix+String(next).padStart(2,'0');
+}
+function genAliqBatchCode(reagentId) {
+  const dateStr=today().replace(/-/g,'');
+  const prefix=dateStr+'-A';
+  const existing=STATE.aliquots.filter(b=>b.reagentId===reagentId&&b.batchCode&&b.batchCode.startsWith(prefix)).map(b=>parseInt(b.batchCode.replace(prefix,''))||0);
+  const next=existing.length>0?Math.max(...existing)+1:1;
+  return prefix+String(next).padStart(2,'0');
+}
+
+function getAlertThreshold(b,def) { return b.alertThreshold!==null&&b.alertThreshold!==undefined?b.alertThreshold:def; }
+
+function getOrigStatus(b) {
+  const rem=b.remaining;
+  const dE=daysUntil(b.expiry);
+  const expired=dE!==null&&dE<0;
+  const expiring=dE!==null&&dE>=0&&dE<=30;
+  const thr=getAlertThreshold(b,2);
+  const low=thr!==null&&rem!==null&&rem<=thr&&rem>0;
+  const out=rem!==null&&rem<=0;
+  if(out) return 'empty';
+  if(expired) return 'expired';
+  if(expiring) return 'expiring';
+  if(low) return 'low';
+  return b.opened?'opened':'sealed';
+}
+function getAliqStatus(b) {
+  const rem=b.tubesRemaining;
+  const dO=daysUntil(b.expiryOriginal);
+  const dA=daysUntil(b.expiryAliquot);
+  const expired=(dO!==null&&dO<0)||(dA!==null&&dA<0);
+  const expiring=(dO!==null&&dO>=0&&dO<=30)||(dA!==null&&dA>=0&&dA<=30);
+  const thr=getAlertThreshold(b,5);
+  const low=thr!==null&&rem!==null&&rem<=thr&&rem>0;
+  const out=rem!==null&&rem<=0;
+  if(out) return 'out';
+  if(expired) return 'expired';
+  if(expiring&&low) return 'both';
+  if(expiring) return 'expiring';
+  if(low) return 'low';
+  return 'ok';
+}
+
+// ═══ Panel nav ═══
+function showPanel(id,btn) {
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  if(btn) btn.classList.add('active');
+  if(id==='original-stock') renderOriginal();
+  else if(id==='aliquot-stock') renderAliquot();
+  else if(id==='alerts') renderAlerts();
+  else if(id==='reagent_list') renderReagentList();
+  else if(id==='reagent_detail') renderDetailPage();
+}
+
+// ═══ Original Stock ═══
+function renderOriginal() {
+  const search=(document.getElementById('orig-search')||{value:''}).value.toLowerCase();
+  const fStatus=(document.getElementById('orig-filter-status')||{value:''}).value;
+  let items=[...STATE.originals].filter(b=>{
+    const m=getMaster(b.reagentId);
+    const name=m?m.name:b.reagentName||'';
+    if(search&&!name.toLowerCase().includes(search)) return false;
+    const s=getOrigStatus(b);
+    if(fStatus&&fStatus!==s) return false;
+    return true;
+  }).sort((a,b)=>(b.batchCode||'').localeCompare(a.batchCode||''));
+
+  const tbody=document.getElementById('original-tbody');
+  if(!items.length){tbody.innerHTML=`<tr><td colspan="9"><div class="empty-state"><div class="empty-icon">📦</div><div class="empty-text">尚無原管記錄，點右上角「新增原管」</div></div></td></tr>`;return;}
+  tbody.innerHTML=items.map(b=>{
+    const m=getMaster(b.reagentId);
+    const name=m?m.name:b.reagentName||'';
+    const s=getOrigStatus(b);
+    const rem=b.remaining;
+    const statusHtml=s==='sealed'?'<span class="badge badge-green">未開封</span>':
+      s==='opened'?'<span class="badge-opened">已開封</span>':
+      s==='empty'?'<span class="badge badge-gray">已用完</span>':
+      s==='expired'?'<span class="badge badge-red">已過期</span>':
+      s==='expiring'?'<span class="badge badge-amber">效期快到</span>':
+      s==='low'?'<span class="badge badge-amber">低庫存</span>':'';
+    const remClass=rem<=0?'stock-out':rem<=getAlertThreshold(b,2)?'stock-low':'stock-ok';
+    const thr=getAlertThreshold(b,2);
+    return `<tr>
+      <td><span class="batch-id">${b.batchCode||'—'}</span></td>
+      <td><div class="r-name">${name}</div><div class="r-brand">${b.brand||''} ${b.catalog||''}</div>${b.light?'<span style="font-size:10px">⚠️ 避光</span>':''}</td>
+      <td>${statusHtml}</td>
+      <td class="mono">${fmtDate(b.arriveDate)}</td>
+      <td class="mono">${fmtDate(b.expiry)}</td>
+      <td style="font-size:12px">${tempChip(b.temp)}<br><span style="font-size:11px;color:var(--muted)">${b.location||''}</span></td>
+      <td><span class="stock-num ${remClass}">${rem!=null?rem:'—'}</span><span style="color:var(--hint);font-size:11px"> ${b.qtyUnit||'瓶'}</span></td>
+      <td style="font-size:11px;color:var(--muted)">${b.alertThreshold===null?'不提醒':(thr+' '+( b.qtyUnit||'瓶'))}</td>
+      <td><div class="action-btns">
+        ${rem>0?`<button class="btn-sm btn-aliquot" onclick="openAddAliquotModal('${b.id}')">開始分裝</button>`:''}
+        <button class="btn-sm btn-detail" onclick="openDetailPage('${b.reagentId}')">📊</button>
+        <button class="btn-sm" onclick="deleteOriginal('${b.id}')">刪除</button>
+      </div></td>
+    </tr>`;
+  }).join('');
+}
+
+// ═══ Aliquot Stock ═══
+function getReagentAbbr(name){if(!name)return'?';const w=name.trim().split(/[\s\-\/\(]+/);if(w.length>=2){const a=w.slice(0,3).map(x=>x[0]||'').join('').toUpperCase();if(a.length>=2)return a.slice(0,4);}return name.slice(0,4).toUpperCase();}
+function getOccupiedPositions(temp,boxName,excludeId){
+  const occ={};
+  STATE.aliquots.forEach(b=>{
+    if(b.id===excludeId)return;
+    if(b.temp!==temp||b.box!==boxName)return;
+    (b.positions||[]).forEach(p=>{if(!(b.usedPositions||[]).includes(p)){const m=getMaster(b.reagentId);occ[p]={reagentName:m?m.name:b.reagentName,batchCode:b.batchCode};}});
+  });
+  return occ;
+}
+function rowColToPos(r,c){return r*10+c;}
+
+function renderAliquot() {
+  const search=(document.getElementById('aliq-search')||{value:''}).value.toLowerCase();
+  const fStatus=(document.getElementById('aliq-filter-status')||{value:''}).value;
+  let items=[...STATE.aliquots].filter(b=>{
+    const m=getMaster(b.reagentId);
+    const name=m?m.name:b.reagentName||'';
+    if(search&&!name.toLowerCase().includes(search)) return false;
+    const s=getAliqStatus(b);
+    if(fStatus==='ok'&&s!=='ok') return false;
+    if(fStatus==='low'&&s!=='low') return false;
+    if(fStatus==='expiring'&&!['expiring','both'].includes(s)) return false;
+    if(fStatus==='expired'&&s!=='expired') return false;
+    return true;
+  }).sort((a,b)=>(b.batchCode||'').localeCompare(a.batchCode||''));
+
+  const tbody=document.getElementById('aliquot-tbody');
+  if(!items.length){tbody.innerHTML=`<tr><td colspan="10"><div class="empty-state"><div class="empty-icon">🧪</div><div class="empty-text">尚無分裝批次，點右上角「新增分裝」或對原管點「開始分裝」</div></div></td></tr>`;return;}
+  tbody.innerHTML=items.map(b=>{
+    const m=getMaster(b.reagentId);
+    const name=m?m.name:b.reagentName||'';
+    const s=getAliqStatus(b);
+    const rem=b.tubesRemaining;
+    const thr=getAlertThreshold(b,5);
+    const remClass=rem<=0?'stock-out':rem<=thr?'stock-low':'stock-ok';
+    const srcOrig=b.sourceBatchId?STATE.originals.find(o=>o.id===b.sourceBatchId):null;
+    const positions=b.positions&&b.positions.length>0?b.positions.sort((a,z)=>a-z).slice(0,5).join(',')+(b.positions.length>5?'…':''):'—';
+    const prepInfo=b.rawWeight?`${b.rawWeight}${b.rawWeightUnit}→${b.totalVol||'?'}${b.totalVolUnit||'µl'}`:b.conc||'—';
+    const statusBadge=s==='ok'?'<span class="badge badge-green">正常</span>':s==='low'?'<span class="badge badge-amber">低庫存</span>':s==='expiring'||s==='both'?'<span class="badge badge-amber">效期快到</span>':s==='expired'?'<span class="badge badge-red">已過期</span>':s==='out'?'<span class="badge badge-gray">用完</span>':'';
+    return `<tr>
+      <td><span class="batch-id">${b.batchCode||'—'}</span><br>${statusBadge}</td>
+      <td><div class="r-name">${name}</div>${b.light?'<span style="font-size:10px">⚠️ 避光</span>':''}</td>
+      <td>${srcOrig?`<span class="source-link">${srcOrig.batchCode||'—'}</span>`:'<span style="color:var(--hint);font-size:11px">—</span>'}</td>
+      <td class="mono" style="font-size:11px">${fmtDate(b.aliquotDate)}</td>
+      <td>${tempChip(b.temp)}</td>
+      <td class="mono" style="font-size:11px">${b.box||'—'}<br>${positions}</td>
+      <td><span class="stock-num ${remClass}">${rem!=null?rem:'—'}</span><span style="color:var(--hint);font-size:11px"> / ${b.tubesTotal||'—'}</span></td>
+      <td style="font-size:11px;color:var(--muted)">${fmtDate(b.expiryAliquot)||'—'}</td>
+      <td style="font-size:11px;color:var(--muted)">${prepInfo}<br>${b.vol?b.vol+(b.volUnit||'µl')+'/管':''}</td>
+      <td><div class="action-btns">
+        ${rem>0?`<button class="btn-sm btn-use" onclick="openUseModal('${b.id}')">取用</button>`:''}
+        <button class="btn-sm btn-detail" onclick="openDetailPage('${b.reagentId}')">📊</button>
+        <button class="btn-sm" onclick="deleteAliquot('${b.id}')">刪除</button>
+      </div></td>
+    </tr>`;
+  }).join('');
+}
+
+// ═══ Alerts ═══
+function renderAlerts() {
+  let html='';
+  // expired originals
+  const expOrig=STATE.originals.filter(b=>getOrigStatus(b)==='expired');
+  const expAliq=STATE.aliquots.filter(b=>getAliqStatus(b)==='expired');
+  const expiringOrig=STATE.originals.filter(b=>{const d=daysUntil(b.expiry);return d!==null&&d>=0&&d<=30;});
+  const expiringAliq=STATE.aliquots.filter(b=>{const dA=daysUntil(b.expiryAliquot);return dA!==null&&dA>=0&&dA<=30;});
+  const lowOrig=STATE.originals.filter(b=>{const thr=getAlertThreshold(b,2);return thr!==null&&b.remaining>0&&b.remaining<=thr;});
+  const lowAliq=STATE.aliquots.filter(b=>{const thr=getAlertThreshold(b,5);return thr!==null&&b.tubesRemaining>0&&b.tubesRemaining<=thr;});
+
+  function row(b,isAliq){
+    const m=getMaster(b.reagentId);
+    const name=m?m.name:b.reagentName||'';
+    return `<div style="display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--border);font-size:12px;flex-wrap:wrap">
+      <span class="batch-id">${b.batchCode||''}</span>
+      <strong style="min-width:160px">${name}</strong>
+      ${tempChip(isAliq?b.temp:b.temp)}
+      ${isAliq?`<span style="color:var(--muted)">分裝效期：${fmtDate(b.expiryAliquot)}</span>`:`<span style="color:var(--muted)">原廠效期：${fmtDate(b.expiry)}</span>`}
+      ${isAliq?`<span style="color:var(--amber);font-weight:500">剩 ${b.tubesRemaining} 管</span>`:`<span style="color:var(--amber);font-weight:500">剩 ${b.remaining} ${b.qtyUnit||'瓶'}</span>`}
+    </div>`;
+  }
+  if(expOrig.length||expAliq.length){html+=`<div class="detail-section"><div class="detail-title" style="color:var(--red)">⚠ 已過期</div>`+(expOrig.map(b=>row(b,false))+expAliq.map(b=>row(b,true))).join('')+'</div>';}
+  if(expiringOrig.length||expiringAliq.length){html+=`<div class="detail-section"><div class="detail-title" style="color:var(--amber)">效期快到（30天內）</div>`+(expiringOrig.map(b=>row(b,false))+expiringAliq.map(b=>row(b,true))).join('')+'</div>';}
+  if(lowOrig.length||lowAliq.length){html+=`<div class="detail-section"><div class="detail-title" style="color:var(--amber)">庫存偏低</div>`+(lowOrig.map(b=>row(b,false))+lowAliq.map(b=>row(b,true))).join('')+'</div>';}
+  if(!html) html='<div class="empty-state"><div class="empty-icon">✅</div><div class="empty-text">目前無需注意的項目</div></div>';
+  document.getElementById('alerts-content').innerHTML=html;
+}
+
+// ═══ Reagent List ═══
+function renderReagentList() {
+  document.getElementById('reagent-list-tbody').innerHTML=STATE.masterReagents.map(r=>`<tr>
+    <td class="r-name">${r.name}</td><td style="font-size:12px">${r.brand}</td>
+    <td class="mono" style="font-size:11px">${r.catalog}</td><td style="font-size:11px;color:var(--muted)">${r.conc||'—'}</td>
+    <td style="font-size:12px">${r.temp||'—'}</td><td style="text-align:center">${r.light?'⚠️':'—'}</td>
+    <td style="text-align:center">${r.readyToUse?'<span class="badge badge-blue">即用型</span>':'—'}</td>
+    <td style="font-size:11px;color:var(--muted)">${r.shelf||'—'}</td><td style="font-size:11px;color:var(--hint)">${r.usage||'—'}</td>
+    <td><button class="btn-sm" onclick="deleteMaster('${r.id}')">刪除</button></td>
+  </tr>`).join('');
+}
+
+// ═══ Add Original Modal ═══
+function onOrigQtyChange(){
+  const qty=parseInt(document.getElementById('o-qty').value)||0;
+  const preview=document.getElementById('o-qty-preview');
+  if(!preview)return;
+  if(qty<=0){preview.textContent='';return;}
+  const dateStr=today().replace(/-/g,'');
+  const lines=[];
+  for(let i=1;i<=Math.min(qty,5);i++) lines.push(dateStr+'-'+String(i).padStart(2,'0'));
+  if(qty>5) lines.push('...');
+  preview.textContent='將產生：'+lines.join('、');
+}
+function onOrigReagentSelect(){
+  const id=document.getElementById('o-reagent').value;
+  const newEl=document.getElementById('o-new-name');
+  const hintEl=document.getElementById('o-new-name-hint');
+  if(id==='__new__'){newEl.style.display='block';hintEl.style.display='block';return;}
+  newEl.style.display='none';hintEl.style.display='none';
+  if(!id)return;
+  const m=getMaster(id);
+  if(!m)return;
+  document.getElementById('o-brand').value=m.brand||'';
+  document.getElementById('o-catalog').value=m.catalog||'';
+  document.getElementById('o-temp').value=m.temp||'';
+  document.getElementById('o-light').value=m.light?'true':'false';
+}
+function openAddOriginalModal(){
+  ['o-brand','o-catalog','o-temp','o-location','o-note','o-qty','o-alert-threshold'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+  ['o-arrive-picker','o-expiry-picker'].forEach(id=>{const el=document.getElementById(id);if(el){el.value='';el.disabled=false;}});
+  ['o-arrive','o-expiry'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+  ['o-arrive-disp','o-expiry-disp','o-qty-preview'].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent='';});
+  ['o-arrive-unk','o-expiry-unk','o-no-alert'].forEach(id=>{const el=document.getElementById(id);if(el)el.checked=false;});
+  document.getElementById('o-alert-wrap').style.display='block';
+  document.getElementById('o-light').value='false';
+  document.getElementById('o-qty-unit').value='瓶';
+  document.getElementById('o-reagent').innerHTML='<option value="">— 選擇試劑 —</option>'+STATE.masterReagents.map(r=>`<option value="${r.id}">${r.name}</option>`).join('')+'<option value="__new__">＋ 輸入新試劑...</option>';
+  document.getElementById('o-new-name').style.display='none';
+  document.getElementById('o-new-name-hint').style.display='none';
+  document.getElementById('add-original-modal').classList.add('open');
+}
+function saveOriginal(){
+  const selVal=document.getElementById('o-reagent').value;
+  if(!selVal){alert('請選擇試劑');return;}
+  const qty=parseInt(document.getElementById('o-qty').value);
+  if(!qty||qty<1){alert('請輸入進貨數量');return;}
+  const tempVal=document.getElementById('o-temp').value.trim();
+  if(!tempVal){alert('請輸入溫層');return;}
+  let reagentId=selVal,reagentName='';
+  if(selVal==='__new__'){
+    const newName=document.getElementById('o-new-name').value.trim();
+    if(!newName){alert('請輸入試劑名稱');return;}
+    const newId='r'+Date.now();
+    STATE.masterReagents.push({id:newId,name:newName,brand:document.getElementById('o-brand').value,catalog:document.getElementById('o-catalog').value,conc:'',temp:tempVal,light:document.getElementById('o-light').value==='true',shelf:'',usage:'',notes:'',readyToUse:false});
+    reagentId=newId;reagentName=newName;
+  } else {reagentName=(getMaster(selVal)||{}).name||'';}
+  const noAlert=document.getElementById('o-no-alert').checked;
+  const alertThr=noAlert?null:(parseInt(document.getElementById('o-alert-threshold').value)||2);
+  const qtyUnit=document.getElementById('o-qty-unit').value;
+  for(let i=0;i<qty;i++){
+    STATE.originals.push({
+      id:'o'+Date.now()+'_'+i, reagentId, reagentName,
+      batchCode:genOrigBatchCode(reagentId),
+      brand:document.getElementById('o-brand').value,
+      catalog:document.getElementById('o-catalog').value,
+      arriveDate:document.getElementById('o-arrive').value,
+      expiry:document.getElementById('o-expiry').value,
+      temp:tempVal,
+      location:document.getElementById('o-location').value,
+      light:document.getElementById('o-light').value==='true',
+      remaining:1, qtyUnit,
+      alertThreshold:alertThr,
+      opened:false,
+      note:document.getElementById('o-note').value,
+      aliquotBatchIds:[]
+    });
+  }
+  saveState();closeModal('add-original-modal');renderOriginal();
+}
+
+// ═══ Add Aliquot Modal ═══
+function calcAliqConc(){
+  const w=parseFloat(document.getElementById('a-raw-weight').value);
+  const wUnit=document.getElementById('a-raw-weight-unit').value;
+  const v=parseFloat(document.getElementById('a-total-vol').value);
+  const vUnit=document.getElementById('a-total-vol-unit').value;
+  const resEl=document.getElementById('a-calc-conc-result');
+  const concEl=document.getElementById('a-conc');
+  if(!w||!v){resEl.style.display='none';return;}
+  let wUg=wUnit==='mg'?w*1000:wUnit==='g'?w*1000000:w;
+  let vUl=vUnit==='ml'?v*1000:v;
+  const c=wUg/vUl;
+  let display=c>=1?c.toFixed(1)+' mg/ml':(c*1000).toFixed(1)+' µg/ml';
+  resEl.style.display='block';resEl.textContent='⚡ 自動計算濃度：'+display;
+  concEl.value=display;
+}
+
+function getAliqBoxNames(temp){
+  const names=new Set();
+  STATE.aliquots.forEach(b=>{if(b.box&&b.temp===temp)names.add(b.box);});
+  return [...names].sort();
+}
+function onAliqTempChange(){
+  const temp=document.getElementById('a-temp').value;
+  const boxWrap=document.getElementById('a-box-wrap');
+  const posWrap=document.getElementById('a-pos-grid-wrap');
+  if(temp==='-80°C'){
+    // -80固定儲藏室，只選盒子
+    boxWrap.style.display='block';
+    refreshAliqBoxSelect();
+  } else {
+    boxWrap.style.display='block';
+    refreshAliqBoxSelect();
+  }
+  aliqSelectedPositions=[];buildAliqPosGrid();updateAliqPosDisplay();
+}
+function refreshAliqBoxSelect(){
+  const temp=document.getElementById('a-temp').value;
+  const sel=document.getElementById('a-box-select');
+  const boxes=getAliqBoxNames(temp);
+  sel.innerHTML='<option value="">— 選擇盒子 —</option>'+boxes.map(b=>`<option value="${b}">${b}</option>`).join('')+'<option value="__new__">＋ 新增盒子...</option>';
+  document.getElementById('a-box-new').style.display='none';
+  aliqSelectedPositions=[];buildAliqPosGrid();updateAliqPosDisplay();
+}
+function onAliqBoxSelect(){
+  const val=document.getElementById('a-box-select').value;
+  document.getElementById('a-box-new').style.display=val==='__new__'?'block':'none';
+  aliqSelectedPositions=[];buildAliqPosGrid();updateAliqPosDisplay();
+}
+function getAliqBoxName(){
+  const sel=document.getElementById('a-box-select').value;
+  return sel==='__new__'?document.getElementById('a-box-new').value.trim():sel;
+}
+function buildAliqPosGrid(){
+  const temp=document.getElementById('a-temp').value.trim();
+  const box=getAliqBoxName();
+  const occ=box?getOccupiedPositions(temp,box,null):{};
+  const wrap=document.getElementById('a-pos-grid');
+  if(!wrap)return;
+  wrap.innerHTML='';
+  for(let r=1;r<=9;r++){
+    for(let c=1;c<=9;c++){
+      const pos=rowColToPos(r,c);
+      const oInfo=occ[pos];
+      const isSel=aliqSelectedPositions.includes(pos);
+      const cell=document.createElement('div');
+      if(oInfo){
+        cell.className='pos-cell occupied';
+        cell.textContent=getReagentAbbr(oInfo.reagentName);
+        cell.style.cssText='font-size:8px;color:#9a9590;background:#f0ede8;cursor:default;';
+        cell.title=(oInfo.batchCode||'')+' '+oInfo.reagentName;
+      } else {
+        cell.className='pos-cell'+(isSel?' selected':'');
+        cell.textContent=pos;
+        cell.onclick=()=>{
+          const idx=aliqSelectedPositions.indexOf(pos);
+          if(idx>=0)aliqSelectedPositions.splice(idx,1);else aliqSelectedPositions.push(pos);
+          buildAliqPosGrid();updateAliqPosDisplay();
+        };
+      }
+      wrap.appendChild(cell);
+    }
+  }
+}
+function updateAliqPosDisplay(){
+  const el=document.getElementById('a-pos-display');
+  if(!el)return;
+  el.textContent=aliqSelectedPositions.length>0?aliqSelectedPositions.sort((a,b)=>a-b).join(', ')+'（共'+aliqSelectedPositions.length+'格）':'尚未選取';
+}
+
+function onAliqReagentSelect(){
+  const id=document.getElementById('a-reagent').value;
+  if(!id)return;
+  const m=getMaster(id);
+  if(!m)return;
+  document.getElementById('a-brand').value=m.brand||'';
+  document.getElementById('a-catalog').value=m.catalog||'';
+  document.getElementById('a-light').value=m.light?'true':'false';
+  if(m.shelf) document.getElementById('a-expiry-hint').textContent='分裝後效期參考：'+m.shelf;
+  document.getElementById('a-solvent').value=REAGENT_SOLVENT[id]||'';
+  document.getElementById('a-vortex').value=REAGENT_VORTEX[id]||'';
+  document.getElementById('a-solvent-wrap').style.display='block';
+  // refresh source batch dropdown
+  const srcSel=document.getElementById('a-source-batch');
+  srcSel.innerHTML='<option value="">— 無 / 全新配製 —</option>';
+  const avail=STATE.originals.filter(o=>o.reagentId===id&&o.remaining>0);
+  avail.forEach(o=>{
+    const opt=document.createElement('option');
+    opt.value=o.id;
+    opt.textContent=o.batchCode+' （剩 '+o.remaining+' '+o.qtyUnit+'，'+(o.opened?'已開封':'未開封')+'）';
+    srcSel.appendChild(opt);
+  });
+}
+
+function openAddAliquotModal(sourceOriginalId){
+  aliqSelectedPositions=[];
+  // reset fields
+  ['a-raw-weight','a-total-vol','a-conc','a-vol','a-tubes','a-note','a-temp','a-brand','a-catalog','a-alert-threshold'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+  ['a-aliquot-picker','a-expiry-aliquot-picker'].forEach(id=>{const el=document.getElementById(id);if(el){el.value='';el.disabled=false;}});
+  ['a-aliquot','a-expiry-aliquot'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+  ['a-aliquot-disp','a-expiry-aliquot-disp'].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent='';});
+  document.getElementById('a-calc-conc-result').style.display='none';
+  document.getElementById('a-raw-weight-unit').value='mg';
+  document.getElementById('a-total-vol-unit').value='µl';
+  document.getElementById('a-vol-unit').value='µl';
+  document.getElementById('a-light').value='false';
+  document.getElementById('a-no-alert').checked=false;
+  document.getElementById('a-alert-wrap').style.display='block';
+  document.getElementById('a-solvent-wrap').style.display='none';
+  document.getElementById('a-expiry-hint').textContent='';
+  document.getElementById('a-box-new').style.display='none';
+  document.getElementById('a-box-select').innerHTML='<option value="">— 選擇盒子 —</option>';
+  // populate reagent list
+  document.getElementById('a-reagent').innerHTML='<option value="">— 選擇試劑 —</option>'+STATE.masterReagents.map(r=>`<option value="${r.id}">${r.name}</option>`).join('');
+  document.getElementById('a-source-batch').innerHTML='<option value="">— 無 / 全新配製 —</option>';
+
+  // if triggered from a specific original batch
+  if(sourceOriginalId){
+    const orig=STATE.originals.find(o=>o.id===sourceOriginalId);
+    if(orig){
+      document.getElementById('a-reagent').value=orig.reagentId;
+      onAliqReagentSelect();
+      // auto-select source
+      document.getElementById('a-source-batch').value=sourceOriginalId;
+      document.getElementById('aliquot-modal-title').textContent='開始分裝 — '+orig.batchCode;
+    }
+  } else {
+    document.getElementById('aliquot-modal-title').textContent='新增分裝批次';
+  }
+  buildAliqPosGrid();
+  updateAliqPosDisplay();
+  document.getElementById('add-aliquot-modal').classList.add('open');
+}
+
+function saveAliquot(){
+  const selVal=document.getElementById('a-reagent').value;
+  if(!selVal){alert('請選擇試劑');return;}
+  const tubes=parseInt(document.getElementById('a-tubes').value);
+  if(!tubes||tubes<1){alert('請輸入分裝管數');return;}
+  const tempVal=document.getElementById('a-temp').value.trim();
+  if(!tempVal){alert('請輸入分裝溫層');return;}
+  const m=getMaster(selVal);
+  const reagentName=m?m.name:'';
+  const noAlert=document.getElementById('a-no-alert').checked;
+  const alertThr=noAlert?null:(parseInt(document.getElementById('a-alert-threshold').value)||5);
+  const sourceBatchId=document.getElementById('a-source-batch').value;
+
+  const batch={
+    id:'a'+Date.now(), reagentId:selVal, reagentName,
+    batchCode:genAliqBatchCode(selVal),
+    sourceBatchId,
+    brand:document.getElementById('a-brand').value,
+    catalog:document.getElementById('a-catalog').value,
+    rawWeight:document.getElementById('a-raw-weight').value,
+    rawWeightUnit:document.getElementById('a-raw-weight-unit').value,
+    totalVol:document.getElementById('a-total-vol').value,
+    totalVolUnit:document.getElementById('a-total-vol-unit').value,
+    conc:document.getElementById('a-conc').value,
+    vol:document.getElementById('a-vol').value,
+    volUnit:document.getElementById('a-vol-unit').value,
+    tubesTotal:tubes, tubesRemaining:tubes,
+    aliquotDate:document.getElementById('a-aliquot').value,
+    expiryAliquot:document.getElementById('a-expiry-aliquot').value,
+    temp:tempVal,
+    light:document.getElementById('a-light').value==='true',
+    box:getAliqBoxName(),
+    positions:[...aliqSelectedPositions], usedPositions:[],
+    alertThreshold:alertThr,
+    note:document.getElementById('a-note').value,
+    useLog:[]
+  };
+  STATE.aliquots.push(batch);
+
+  // mark source original as opened, reduce remaining
+  if(sourceBatchId){
+    const orig=STATE.originals.find(o=>o.id===sourceBatchId);
+    if(orig){
+      orig.opened=true;
+      orig.remaining=Math.max(0,(orig.remaining||1)-1);
+      orig.aliquotBatchIds=(orig.aliquotBatchIds||[]);
+      orig.aliquotBatchIds.push(batch.id);
+    }
+  }
+  saveState();closeModal('add-aliquot-modal');
+  renderOriginal();renderAliquot();
+}
+
+// ═══ Use Modal ═══
+let useSelectedPositions=[];
+function openUseModal(batchId){
+  currentUseBatchId=batchId;useSelectedPositions=[];
+  const b=STATE.aliquots.find(x=>x.id===batchId);if(!b)return;
+  const m=getMaster(b.reagentId);
+  const remaining=(b.positions||[]).filter(p=>!(b.usedPositions||[]).includes(p));
+  document.getElementById('use-info').innerHTML=`<strong>${m?m.name:b.reagentName}</strong> <span class="batch-id" style="margin:0 6px">${b.batchCode||''}</span> | 剩 <strong>${remaining.length}</strong> 管 | ${tempChip(b.temp)} | 盒：${b.box||'—'}`;
+  // set today as default
+  const todayStr=today();
+  document.getElementById('use-date').value=todayStr;
+  confirmDate('use-date','use-date-val','use-date-disp');
+  document.getElementById('use-note').value='';
+  buildUsePosGrid(batchId);updateUsePosDisplay();
+  document.getElementById('use-modal').classList.add('open');
+}
+function buildUsePosGrid(batchId){
+  const b=STATE.aliquots.find(x=>x.id===batchId);if(!b)return;
+  const m=getMaster(b.reagentId);
+  const batchName=m?m.name:b.reagentName;
+  const occ=b.box?getOccupiedPositions(b.temp,b.box,batchId):{};
+  const remaining=(b.positions||[]).filter(p=>!(b.usedPositions||[]).includes(p));
+  const usedByThis=b.usedPositions||[];
+  const wrap=document.getElementById('use-pos-grid');wrap.innerHTML='';
+  for(let r=1;r<=9;r++){
+    for(let c=1;c<=9;c++){
+      const pos=rowColToPos(r,c);
+      const cell=document.createElement('div');
+      if(usedByThis.includes(pos)){
+        cell.className='pos-cell';cell.style.cssText='background:#f7f5f0;color:#c8c2b8;cursor:default;font-size:9px;';cell.textContent='✓';cell.title='已取用';
+      } else if(occ[pos]){
+        cell.className='pos-cell occupied';cell.textContent=getReagentAbbr(occ[pos].reagentName);cell.style.cssText='font-size:8px;color:#9a9590;background:#f0ede8;cursor:default;';
+      } else if(remaining.includes(pos)){
+        const isSel=useSelectedPositions.includes(pos);
+        cell.className='pos-cell'+(isSel?' selected':'');
+        if(!isSel) cell.style.cssText='background:#EAF3DE;border-color:#97C459;color:#27500A;';
+        cell.textContent=pos;cell.title=batchName;
+        cell.onclick=()=>{const idx=useSelectedPositions.indexOf(pos);if(idx>=0)useSelectedPositions.splice(idx,1);else useSelectedPositions.push(pos);buildUsePosGrid(batchId);updateUsePosDisplay();};
+      } else {
+        cell.className='pos-cell';cell.style.cssText='background:transparent;border-color:transparent;cursor:default;';
+      }
+      wrap.appendChild(cell);
+    }
+  }
+}
+function updateUsePosDisplay(){
+  const el=document.getElementById('use-pos-display');if(!el)return;
+  el.textContent=useSelectedPositions.length>0?'取用格位：'+useSelectedPositions.sort((a,b)=>a-b).join(', ')+'（共'+useSelectedPositions.length+'管）':'尚未選取';
+}
+function confirmUse(){
+  const b=STATE.aliquots.find(x=>x.id===currentUseBatchId);if(!b)return;
+  if(useSelectedPositions.length===0){alert('請選擇要取用的格位');return;}
+  b.usedPositions=b.usedPositions||[];
+  useSelectedPositions.forEach(p=>{if(!b.usedPositions.includes(p))b.usedPositions.push(p);});
+  b.tubesRemaining=(b.positions||[]).filter(p=>!b.usedPositions.includes(p)).length;
+  b.useLog=b.useLog||[];
+  const dateVal=document.getElementById('use-date-val').value||document.getElementById('use-date').value;
+  b.useLog.push({date:dateVal,tubes:useSelectedPositions.length,positions:[...useSelectedPositions],note:document.getElementById('use-note').value});
+  saveState();closeModal('use-modal');renderAliquot();
+  if(b.note&&b.note.trim()){setTimeout(()=>{document.getElementById('use-reminder-text').textContent=b.note;document.getElementById('use-reminder-reagent').textContent=(getMaster(b.reagentId)||{name:b.reagentName||''}).name;document.getElementById('use-reminder-modal').classList.add('open');},200);}
+}
+
+// ═══ Detail Page ═══
+function openDetailPage(reagentId){
+  currentDetailReagentId=reagentId;currentDetailPeriod=90;
+  const m=getMaster(reagentId);
+  const btn=document.getElementById('nav-detail-btn');
+  const sub=document.getElementById('nav-detail-sub');
+  btn.style.display='block';
+  if(m&&sub) sub.textContent=m.name;
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('reagent_detail').classList.add('active');
+  btn.classList.add('active');
+  renderDetailPage();
+}
+function renderDetailPage(){
+  if(!currentDetailReagentId){document.getElementById('detail-content').innerHTML='<div class="empty-state"><div class="empty-icon">📊</div><div class="empty-text">請從庫存列表點選「📊」</div></div>';return;}
+  const m=getMaster(currentDetailReagentId);if(!m)return;
+  const origBatches=STATE.originals.filter(b=>b.reagentId===currentDetailReagentId);
+  const aliqBatches=STATE.aliquots.filter(b=>b.reagentId===currentDetailReagentId);
+  const allLogs=[];
+  aliqBatches.forEach(b=>(b.useLog||[]).forEach(l=>allLogs.push({date:l.date,tubes:l.tubes,note:l.note,batchCode:b.batchCode})));
+  allLogs.sort((a,b)=>a.date.localeCompare(b.date));
+  function getUsageInDays(days){const cutoff=new Date();cutoff.setDate(cutoff.getDate()-days);const cs=cutoff.toISOString().split('T')[0];return allLogs.filter(l=>l.date>=cs).reduce((s,l)=>s+l.tubes,0);}
+  const u30=getUsageInDays(30),u60=getUsageInDays(60),u90=getUsageInDays(90);
+  const perMonth=currentDetailPeriod===30?u30:currentDetailPeriod===60?u60/2:u90/3;
+  const totalAliqRem=aliqBatches.reduce((s,b)=>s+(b.tubesRemaining||0),0);
+  const totalOrigRem=origBatches.reduce((s,b)=>s+(b.remaining||0),0);
+  const daysLeft=perMonth>0?Math.round(totalAliqRem/(perMonth/30)):null;
+  const depDate=daysLeft!==null?(()=>{const d=new Date();d.setDate(d.getDate()+daysLeft);return d.toISOString().split('T')[0];})():null;
+  const refB=aliqBatches.find(b=>b.vol);
+  const volPT=refB?parseFloat(refB.vol)||0:0;
+  const volUnit=refB?refB.volUnit||'µl':'µl';
+  const monthly=Object.entries(allLogs.reduce((acc,l)=>{const ym=l.date.slice(0,7);acc[ym]=(acc[ym]||0)+l.tubes;return acc;},{})).sort((a,b)=>a[0].localeCompare(b[0]));
+  const cutStr=(()=>{const d=new Date();d.setDate(d.getDate()-currentDetailPeriod);return d.toISOString().slice(0,7);})();
+  const filteredM=monthly.filter(([ym])=>ym>=cutStr);
+  const maxBar=filteredM.length>0?Math.max(...filteredM.map(x=>x[1])):1;
+
+  document.getElementById('detail-content').innerHTML=`
+    <div class="detail-page-header">
+      <div><div class="detail-page-title">${m.name}</div><div style="font-size:12px;color:var(--muted)">${m.brand||''} ${m.catalog?'· '+m.catalog:''}</div></div>
+      <button class="btn" onclick="showPanel('aliquot-stock',document.querySelector('.nav-item'))">← 返回</button>
+    </div>
+    <div class="info-grid">
+      <div class="info-card"><div class="info-card-label">原管庫存</div><div class="info-card-val">${totalOrigRem}</div><div class="info-card-sub">${origBatches.length} 批在庫</div></div>
+      <div class="info-card"><div class="info-card-label">分裝庫存</div><div class="info-card-val ${totalAliqRem<=5?'stat-warn':''}">${totalAliqRem} 管</div><div class="info-card-sub">${aliqBatches.filter(b=>b.tubesRemaining>0).length} 批在庫</div></div>
+      <div class="info-card"><div class="info-card-label">近 30 天用量</div><div class="info-card-val">${u30} 管</div><div class="info-card-sub">≈ ${u30.toFixed(1)}/月</div></div>
+      <div class="info-card"><div class="info-card-label">預計用完</div><div class="info-card-val ${daysLeft&&daysLeft<14?'stat-warn':''}">${daysLeft!==null?daysLeft+'天':'—'}</div><div class="info-card-sub">${depDate?fmtDate(depDate):'—'}</div></div>
+    </div>
+    <div class="detail-tabs">
+      <button class="detail-tab active" onclick="switchDetailTab('dt-usage',this)">用量趨勢</button>
+      <button class="detail-tab" onclick="switchDetailTab('dt-orig',this)">原管批次</button>
+      <button class="detail-tab" onclick="switchDetailTab('dt-aliq',this)">分裝批次</button>
+      <button class="detail-tab" onclick="switchDetailTab('dt-purchase',this)">採購建議</button>
+    </div>
+    <div id="dt-usage" class="detail-tab-panel active">
+      <div class="trend-period-btns">
+        <button class="trend-period-btn ${currentDetailPeriod===30?'active':''}" onclick="setDetailPeriod(30)">近 30 天</button>
+        <button class="trend-period-btn ${currentDetailPeriod===60?'active':''}" onclick="setDetailPeriod(60)">近 60 天</button>
+        <button class="trend-period-btn ${currentDetailPeriod===90?'active':''}" onclick="setDetailPeriod(90)">近 90 天</button>
+      </div>
+      ${filteredM.length===0?'<div class="no-data-hint">此期間無取用記錄</div>':`
+        <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:16px;margin-bottom:16px">
+          <div style="font-size:11px;color:var(--hint);margin-bottom:8px;text-transform:uppercase;letter-spacing:.05em">月用量（管）</div>
+          <div class="bar-chart">${filteredM.map(([ym,cnt])=>`<div class="bar-col"><div class="bar-val">${cnt}</div><div class="bar-rect" style="height:${Math.max(4,Math.round(cnt/maxBar*90))}px"></div><div class="bar-label">${ym.slice(5)}</div></div>`).join('')}</div>
+        </div>`}
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:16px">
+        <div style="font-size:11px;color:var(--hint);margin-bottom:8px;text-transform:uppercase;letter-spacing:.05em">取用紀錄</div>
+        ${allLogs.length===0?'<div style="color:var(--hint);font-size:13px;padding:12px 0">尚無記錄</div>':
+          '<ul class="timeline">'+[...allLogs].reverse().map(l=>`<li class="timeline-item"><span class="timeline-date">${fmtDate(l.date)}</span><div><span class="timeline-tubes">－${l.tubes} 管</span> <span style="color:var(--hint);font-size:11px">[${l.batchCode}]</span>${l.note?` <span style="color:var(--muted)">${l.note}</span>`:''}</div></li>`).join('')+'</ul>'}
+      </div>
+    </div>
+    <div id="dt-orig" class="detail-tab-panel">
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:16px">
+        ${origBatches.length===0?'<div class="no-data-hint">尚無原管記錄</div>':origBatches.sort((a,b)=>(b.batchCode||'').localeCompare(a.batchCode||'')).map(b=>`
+          <div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);font-size:12px;flex-wrap:wrap">
+            <span class="batch-id">${b.batchCode}</span>
+            ${b.opened?'<span class="badge-opened">已開封</span>':'<span class="badge badge-green">未開封</span>'}
+            ${tempChip(b.temp)}
+            <span>剩 ${b.remaining} ${b.qtyUnit||'瓶'}</span>
+            <span style="color:var(--muted)">效期：${fmtDate(b.expiry)}</span>
+            ${b.aliquotBatchIds&&b.aliquotBatchIds.length?`<span style="color:var(--hint);font-size:11px">已產生分裝：${b.aliquotBatchIds.map(id=>{const a=STATE.aliquots.find(x=>x.id===id);return a?a.batchCode:''}).filter(Boolean).join('、')}</span>`:''}
+          </div>`).join('')}
+      </div>
+    </div>
+    <div id="dt-aliq" class="detail-tab-panel">
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:16px">
+        ${aliqBatches.length===0?'<div class="no-data-hint">尚無分裝記錄</div>':aliqBatches.sort((a,b)=>(b.batchCode||'').localeCompare(a.batchCode||'')).map(b=>`
+          <div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);font-size:12px;flex-wrap:wrap">
+            <span class="batch-id">${b.batchCode}</span>
+            ${tempChip(b.temp)}
+            <span class="stock-num ${b.tubesRemaining<=0?'stock-out':b.tubesRemaining<=getAlertThreshold(b,5)?'stock-low':'stock-ok'}">${b.tubesRemaining}/${b.tubesTotal} 管</span>
+            ${b.sourceBatchId?`<span class="source-link">來自 ${(STATE.originals.find(o=>o.id===b.sourceBatchId)||{}).batchCode||'—'}</span>`:''}
+            ${b.rawWeight?`<span style="color:var(--hint)">${b.rawWeight}${b.rawWeightUnit}</span>`:''}
+            ${b.conc?`<span style="color:var(--hint)">${b.conc}</span>`:''}
+            <span style="color:var(--muted)">分裝：${fmtDate(b.aliquotDate)}</span>
+          </div>`).join('')}
+      </div>
+    </div>
+    <div id="dt-purchase" class="detail-tab-panel">
+      <div class="purchase-grid">
+        <div class="purchase-card"><div class="purchase-card-title">平均月用量</div><div class="purchase-highlight">${perMonth.toFixed(1)} 管</div><div class="purchase-sub">依近 ${currentDetailPeriod} 天</div></div>
+        <div class="purchase-card"><div class="purchase-card-title">建議採購（+20%）</div><div class="purchase-highlight">${Math.ceil(perMonth*1.2)} 管/月</div><div class="purchase-sub">${volPT?'≈ '+(Math.ceil(perMonth*1.2)*volPT).toFixed(0)+' '+volUnit+'/月':' '}</div></div>
+        <div class="purchase-card"><div class="purchase-card-title">預計分裝用完</div><div class="purchase-highlight ${daysLeft&&daysLeft<14?'stat-warn':''}">${daysLeft!==null?daysLeft+'天':'—'}</div><div class="purchase-sub">${depDate?fmtDate(depDate):'無足夠資料'}</div></div>
+      </div>
+      <div class="detail-section">
+        <div class="detail-title">用量參考</div>
+        <div class="detail-grid">
+          <div class="detail-item"><div class="detail-key">近 30 天</div><div class="detail-val">${u30} 管 ≈ ${u30.toFixed(1)}/月</div></div>
+          <div class="detail-item"><div class="detail-key">近 60 天</div><div class="detail-val">${u60} 管 ≈ ${(u60/2).toFixed(1)}/月</div></div>
+          <div class="detail-item"><div class="detail-key">近 90 天</div><div class="detail-val">${u90} 管 ≈ ${(u90/3).toFixed(1)}/月</div></div>
+          ${volPT?`<div class="detail-item"><div class="detail-key">每管體積</div><div class="detail-val">${volPT} ${volUnit}</div></div>`:''}
+        </div>
+      </div>
+      ${volPT&&perMonth>0?`<div class="detail-section"><div class="detail-title">採購試算（3個月）</div><div style="font-size:13px;color:var(--muted);line-height:2">每月 <strong>${perMonth.toFixed(1)} 管 × ${volPT} ${volUnit}</strong> = <strong>${(perMonth*volPT).toFixed(0)} ${volUnit}/月</strong><br>3 個月量：<strong>${(perMonth*3*volPT).toFixed(0)} ${volUnit}</strong></div></div>`:''}
+    </div>
+  `;
+}
+function switchDetailTab(tabId,btn){document.querySelectorAll('.detail-tab-panel').forEach(p=>p.classList.remove('active'));document.querySelectorAll('.detail-tab').forEach(b=>b.classList.remove('active'));document.getElementById(tabId).classList.add('active');btn.classList.add('active');}
+function setDetailPeriod(days){currentDetailPeriod=days;renderDetailPage();}
+
+// ═══ Add Reagent Master ═══
+function openAddReagentModal(){
+  ['nr-name','nr-brand','nr-catalog','nr-conc','nr-temp','nr-shelf','nr-usage','nr-notes'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('nr-light').value='false';
+  document.getElementById('nr-ready-to-use').checked=false;
+  document.getElementById('add-reagent-modal').classList.add('open');
+}
+function saveNewReagent(){
+  const name=document.getElementById('nr-name').value.trim();if(!name){alert('請輸入試劑名稱');return;}
+  STATE.masterReagents.push({id:'r'+Date.now(),name,brand:document.getElementById('nr-brand').value,catalog:document.getElementById('nr-catalog').value,conc:document.getElementById('nr-conc').value,temp:document.getElementById('nr-temp').value,light:document.getElementById('nr-light').value==='true',readyToUse:document.getElementById('nr-ready-to-use').checked,shelf:document.getElementById('nr-shelf').value,usage:document.getElementById('nr-usage').value,notes:document.getElementById('nr-notes').value});
+  saveState();closeModal('add-reagent-modal');renderReagentList();
+}
+
+// ═══ Delete ═══
+function deleteOriginal(id){if(!confirm('確定刪除此原管記錄？'))return;STATE.originals=STATE.originals.filter(b=>b.id!==id);saveState();renderOriginal();}
+function deleteAliquot(id){if(!confirm('確定刪除此分裝批次？'))return;STATE.aliquots=STATE.aliquots.filter(b=>b.id!==id);saveState();renderAliquot();}
+function deleteMaster(id){if(!confirm('確定從主資料刪除？'))return;STATE.masterReagents=STATE.masterReagents.filter(r=>r.id!==id);saveState();renderReagentList();}
+
+// ═══ Modal ═══
+function closeModal(id){document.getElementById(id).classList.remove('open');}
+
+// ═══ Export / Import ═══
+function exportData(){
+  const data={exportDate:new Date().toISOString(),version:'3.0',masterReagents:STATE.masterReagents,originals:STATE.originals,aliquots:STATE.aliquots};
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url;a.download=`試劑備份_${today().replace(/-/g,'')}.json`;a.click();
+  URL.revokeObjectURL(url);
+}
+function importData(){document.getElementById('import-file-input').click();}
+function handleImportFile(e){
+  const file=e.target.files[0];if(!file)return;
+  const reader=new FileReader();
+  reader.onload=function(ev){
+    try{
+      const data=JSON.parse(ev.target.result);
+      // support v3 (originals/aliquots) and legacy v1/v2 (batches)
+      if(!data.masterReagents){alert('檔案格式不正確');return;}
+      const msg=`匯入備份：${data.exportDate?data.exportDate.slice(0,10):'未知日期'}\n`+
+        (data.originals!==undefined?`原管記錄：${data.originals.length} 筆\n分裝記錄：${data.aliquots.length} 筆`:`批次記錄（舊格式）：${(data.batches||[]).length} 筆`)+
+        '\n\n確定匯入？（將覆蓋目前所有資料）';
+      if(!confirm(msg))return;
+      STATE.masterReagents=data.masterReagents;
+      if(data.originals!==undefined){STATE.originals=data.originals;STATE.aliquots=data.aliquots;}
+      else{STATE.originals=[];STATE.aliquots=data.batches||[];}
+      saveState();renderOriginal();renderAliquot();renderReagentList();alert('匯入成功！');
+    }catch(err){alert('檔案讀取失敗');}
+  };
+  reader.readAsText(file);e.target.value='';
+}
+
+// ═══ Init ═══
+renderOriginal();
+</script>
+</body>
+</html>

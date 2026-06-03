@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lab Tools</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&family=Playfair+Display:ital,wght@1,700&family=Lovers+Quarrel&family=Kalam:wght@700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f5f3ee;
+  --surface: #ffffff;
+  --border: #e0dbd2;
+  --text: #1a1815;
+  --text-muted: #7a7570;
+  --text-hint: #b0aaa4;
+  --accent: #3C3489;
+  --accent-bg: #EEEDFE;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+header {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 0 40px;
+  height: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.logo { display: flex; align-items: baseline; gap: 12px; }
+.logo h1 { font-size: 20px; font-weight: 700; font-family: 'Playfair Display', serif; font-style: italic; letter-spacing: -0.01em; }
+.logo span { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--text-hint); }
+.header-right { font-size: 12px; color: var(--text-hint); }
+
+.hero {
+  padding: 52px 24px 32px;
+  text-align: center;
+}
+.hero-title {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+  margin-bottom: 14px;
+}
+.hero h2 {
+  font-size: 80px;
+  font-weight: 700;
+  font-family: 'Kalam', cursive;
+  font-style: normal;
+  letter-spacing: 0.01em;
+  line-height: 1;
+  color: var(--text);
+}
+.hero p { font-size: 14px; color: var(--text-muted); line-height: 1.6; }
+
+.page-wrap {
+  max-width: 920px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px;
+  padding: 8px 0 32px;
+  justify-content: center;
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 24px;
+  cursor: pointer;
+  text-decoration: none;
+  color: inherit;
+  display: block;
+  transition: border-color 0.15s, transform 0.12s;
+  position: relative;
+  overflow: hidden;
+}
+.card::before { content:''; position:absolute; left:0; top:0; width:3px; height:100%; background:transparent; transition:background 0.2s; border-radius:0; }
+.card:hover::before { background: var(--accent); }
+.card:hover { border-color: #b0a8f0; }
+.card:active { opacity:0.9; }
+
+.card-icon {
+  width: 44px; height: 44px;
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 22px;
+  margin-bottom: 16px;
+}
+.card-tag {
+  font-size: 10px; font-weight: 500; letter-spacing: 0.07em;
+  text-transform: uppercase; margin-bottom: 8px;
+}
+.card h3 { font-size: 15px; font-weight: 500; margin-bottom: 6px; line-height: 1.3; }
+.card p { font-size: 12px; color: var(--text-muted); line-height: 1.6; }
+
+.badge-wip {
+  position: absolute; top: 16px; right: 16px;
+  background: #f0ede8; color: var(--text-hint);
+  font-size: 9px; font-weight: 500; letter-spacing: 0.06em;
+  padding: 3px 8px; border-radius: 20px; text-transform: uppercase;
+}
+.badge-ready {
+  position: absolute; top: 16px; right: 16px;
+  background: #E1F5EE; color: #085041;
+  font-size: 9px; font-weight: 500; letter-spacing: 0.06em;
+  padding: 3px 8px; border-radius: 20px; text-transform: uppercase;
+}
+
+.c-purple .card-icon { background: #EEEDFE; }
+.c-teal   .card-icon { background: #E1F5EE; }
+.c-coral  .card-icon { background: #FAECE7; }
+.c-blue   .card-icon { background: #E6F1FB; }
+.c-amber  .card-icon { background: #FAEEDA; }
+.c-pink   .card-icon { background: #FBEAF0; }
+.c-green  .card-icon { background: #EAF3DE; }
+.c-gray   .card-icon { background: #F1EFE8; }
+
+.c-purple .card-tag { color: #534AB7; }
+.c-teal   .card-tag { color: #0F6E56; }
+.c-coral  .card-tag { color: #993C1D; }
+.c-blue   .card-tag { color: #185FA5; }
+.c-amber  .card-tag { color: #854F0B; }
+.c-pink   .card-tag { color: #993556; }
+.c-green  .card-tag { color: #3B6D11; }
+.c-gray   .card-tag { color: #5F5E5A; }
+
+.section-label {
+  font-size: 11px; font-weight: 500; letter-spacing: 0.08em;
+  text-transform: uppercase; color: var(--text-hint);
+  margin-bottom: 12px;
+  text-align: center;
+}
+
+
+
+footer {
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+  padding: 32px 24px;
+  text-align: center;
+  margin-top: 24px;
+}
+.footer-sig {
+  font-family: 'Lovers Quarrel', cursive;
+  font-size: 44px;
+  color: var(--hint);
+  opacity: 0.7;
+  line-height: 1.2;
+}
+.footer-copy {
+  font-size: 11px;
+  color: var(--hint);
+  letter-spacing: 0.06em;
+  margin-top: 4px;
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <h1>Lab Tools</h1>
+    <span>v0.1</span>
+  </div>
+  <div class="header-right"></div>
+</header>
+
+<div class="page-wrap">
+<div class="hero">
+  <div class="hero-title">
+    
+    <h2>Lab Tools</h2>
+  </div>
+  <p>選擇下方工具開始使用。所有計算在本地執行，資料不會上傳。</p>
+</div>
+
+<div class="section-label">物料管理</div>
+<div class="grid">
+  <a href="tools/reagent_manager.html" class="card c-amber">
+    <span class="badge-ready">Ready</span>
+    <div class="card-icon">🧫</div>
+    <div class="card-tag">物料控管</div>
+    <h3>試劑物料管理</h3>
+    <p>庫存追蹤、效期提醒、低庫存警示，米色棕色試劑統一管理，支援 9×9 格位定位</p>
+  </a>
+  <a href="tools/cell_bank.html" class="card c-teal">
+    <span class="badge-ready">Ready</span>
+    <div class="card-icon">🧊</div>
+    <div class="card-tag">細胞庫管理</div>
+    <h3>細胞庫管理</h3>
+    <p>MCB / WCB / Working 三層架構，凍存批次記錄、格位定位、取用追蹤，低庫存提醒</p>
+  </a>
+</div>
+
+<div class="section-label" style="margin-top:8px">實驗記錄</div>
+<div class="grid">
+
+  <a href="tools/culture_log.html" class="card c-gray">
+    <span class="badge-ready">Ready</span>
+    <div class="card-icon">📓</div>
+    <div class="card-tag">日誌</div>
+    <h3>細胞培養日誌</h3>
+    <p>記錄每天細胞狀態、換液、passage、異常事件，可匯出為 CSV</p>
+  </a>
+
+  <a href="tools/hypothesis_tool.html" class="card c-pink">
+    <span class="badge-wip">需要 API Key</span>
+    <div class="card-icon">🧬</div>
+    <div class="card-tag">AI 文獻分析</div>
+    <h3>實驗假設文獻驗證器</h3>
+    <p>輸入假設或實驗結果，AI 搜尋高 impact 文獻比對，標明出處頁碼，協助修改流程</p>
+  </a>
+
+</div>
+
+<div class="section-label" style="margin-top:8px">培養基配製</div>
+<div class="grid">
+
+  <a href="tools/beige_calculator.html" class="card c-purple">
+    <span class="badge-ready">Ready</span>
+    <div class="card-icon">🧪</div>
+    <div class="card-tag">試劑計算</div>
+    <h3>米色脂肪分化計算機</h3>
+    <p>Precursor → Induction → Maintenance 三階段試劑用量即時計算，含 Stock 配製流程</p>
+  </a>
+
+  <a href="tools/brown_calculator.html" class="card c-teal">
+    <span class="badge-wip">開發中</span>
+    <div class="card-icon">🟤</div>
+    <div class="card-tag">試劑計算</div>
+    <h3>棕色脂肪分化計算機</h3>
+    <p>DM → PMM → MIM → PIM → BA1 → BA2 各階段計算，天數可自由調整</p>
+  </a>
+
+</div>
+
+<div class="section-label" style="margin-top:8px">數據分析</div>
+<div class="grid">
+
+  <a href="tools/marker_table.html" class="card c-blue">
+    <span class="badge-wip">開發中</span>
+    <div class="card-icon">🔬</div>
+    <div class="card-tag">文獻資料</div>
+    <h3>分化 Marker 速查表</h3>
+    <p>iPSC → White / Beige / Brown 各 stage 基因與蛋白 marker，附文獻來源與商用 primer</p>
+  </a>
+
+  <a href="tools/qpcr_bca.html" class="card c-coral">
+    <span class="badge-wip">開發中</span>
+    <div class="card-icon">📊</div>
+    <div class="card-tag">數據分析</div>
+    <h3>qPCR / BCA 分析工具</h3>
+    <p>ΔΔCt 計算、標準曲線、蛋白濃度換算，支援多組比較與結果視覺化</p>
+  </a>
+
+  <a href="tools/brown_comparator.html" class="card c-amber">
+    <span class="badge-wip">開發中</span>
+    <div class="card-icon">⚖️</div>
+    <div class="card-tag">實驗設計</div>
+    <h3>Brown 分化條件比較器</h3>
+    <p>記錄不同實驗組條件，比對 UCP1 / PRDM16 表現，結合文獻數據找出優化方向</p>
+  </a>
+
+</div>
+
+<div class="section-label" style="margin-top:8px">Exosome 工具</div>
+<div class="grid">
+
+  <a href="tools/exosome_optimizer.html" class="card c-green">
+    <span class="badge-wip">開發中</span>
+    <div class="card-icon">💧</div>
+    <div class="card-tag">純化優化</div>
+    <h3>TFF / SEC / Amicon 流程優化器</h3>
+    <p>比較三種純化方式的 yield 與 purity，調整參數，海藻糖保存濃度建議</p>
+  </a>
+
+</div>
+
+
+</div><!-- end page-wrap -->
+
+<footer>
+  <div class="footer-sig">Angela</div>
+  <div class="footer-copy">© 2026 Angela · All rights reserved</div>
+</footer>
+
+</body>
+</html>

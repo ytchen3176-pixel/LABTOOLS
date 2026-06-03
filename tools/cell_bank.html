@@ -1,0 +1,1123 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>細胞庫管理</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f7f5f0;--surface:#fff;--border:#e2ddd6;--border-strong:#c8c2b8;
+  --text:#1a1815;--muted:#7a7570;--hint:#b0aaa4;
+  --teal:#0F6E56;--teal-bg:#E1F5EE;--teal-text:#085041;
+  --amber:#854F0B;--amber-bg:#FAEEDA;--amber-text:#633806;
+  --red:#A32D2D;--red-bg:#FCEBEB;--red-text:#791F1F;
+  --blue:#185FA5;--blue-bg:#E6F1FB;--blue-text:#0C447C;
+  --purple:#534AB7;--purple-bg:#EEEDFE;--purple-text:#3C3489;
+  --green:#3B6D11;--green-bg:#EAF3DE;--green-text:#27500A;
+  --r:10px;--rsm:6px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);font-size:14px}
+
+.topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:0 28px;height:52px;display:flex;align-items:center;justify-content:space-between;gap:12px;position:sticky;top:0;z-index:50}
+.topbar a{font-size:12px;color:var(--muted);text-decoration:none}.topbar a:hover{color:var(--text)}
+.topbar h1{font-size:15px;font-weight:500}
+.topbar-right{display:flex;align-items:center;gap:8px}
+
+.btn{padding:6px 14px;font-size:12px;font-family:'DM Sans',sans-serif;border-radius:var(--rsm);cursor:pointer;border:1px solid var(--border-strong);background:var(--surface);color:var(--text)}
+.btn:hover{background:var(--bg)}
+.btn-primary{background:var(--teal);color:#fff;border-color:var(--teal)}
+.btn-primary:hover{background:#085041}
+.btn-in{background:var(--teal);color:#fff;border-color:var(--teal)}
+.btn-in:hover{background:#085041}
+.btn-out{background:var(--surface);color:var(--red-text);border-color:#e8b4b4}
+.btn-out:hover{background:var(--red-bg)}
+.btn-sm{padding:3px 8px;font-size:11px;border-radius:4px;cursor:pointer;border:1px solid var(--border-strong);background:var(--surface);color:var(--muted);font-family:'DM Sans',sans-serif}
+.btn-sm:hover{background:var(--bg);color:var(--text)}
+.btn-sm-red{border-color:#e8b4b4;color:var(--red-text)}
+.btn-sm-red:hover{background:var(--red-bg)}
+
+.layout{display:flex;min-height:calc(100vh - 52px)}
+nav{width:190px;flex-shrink:0;background:var(--surface);border-right:1px solid var(--border);padding:16px 0;position:sticky;top:52px;height:calc(100vh - 52px);overflow-y:auto}
+.nav-label{font-size:10px;font-weight:500;letter-spacing:.08em;color:var(--hint);padding:0 16px 5px;text-transform:uppercase}
+.nav-item{display:block;width:100%;text-align:left;padding:8px 16px;font-size:13px;color:var(--muted);background:transparent;border:none;cursor:pointer;border-left:2px solid transparent;font-family:'DM Sans',sans-serif;transition:all .15s}
+.nav-item:hover{color:var(--text);background:var(--bg)}
+.nav-item.active{color:var(--text);font-weight:500;border-left-color:var(--teal);background:var(--teal-bg)}
+.nav-sep{margin:12px 0;border-top:1px solid var(--border)}
+main{flex:1;padding:22px 26px;overflow-y:auto;max-width:1100px}
+.panel{display:none}.panel.active{display:block}
+.page-title{font-size:18px;font-weight:300;letter-spacing:-.03em;margin-bottom:3px}
+.page-sub{font-size:12px;color:var(--muted);margin-bottom:18px}
+
+/* stats */
+.stats-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:20px}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:13px 15px}
+.stat-label{font-size:10px;color:var(--hint);text-transform:uppercase;letter-spacing:.07em;margin-bottom:3px}
+.stat-val{font-size:22px;font-weight:300;letter-spacing:-.03em}
+.stat-sub{font-size:11px;color:var(--muted);margin-top:1px}
+
+/* section header */
+.section-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;gap:10px}
+.section-hd h2{font-size:14px;font-weight:500}
+.search-bar{padding:7px 12px;font-size:13px;border:1px solid var(--border);border-radius:var(--rsm);background:var(--surface);font-family:'DM Sans',sans-serif;outline:none;min-width:220px}
+.search-bar:focus{border-color:var(--teal)}
+
+/* cell line cards grid */
+.line-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin-bottom:24px}
+.line-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:16px}
+.line-card-name{font-size:15px;font-weight:500;margin-bottom:3px}
+.line-card-sub{font-size:11px;color:var(--muted);margin-bottom:12px}
+.line-card-count{font-size:28px;font-weight:300;letter-spacing:-.03em;color:var(--teal)}
+.line-card-count-lbl{font-size:11px;color:var(--hint)}
+
+/* recent log */
+.recent-list{display:flex;flex-direction:column;gap:5px}
+.recent-item{display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--surface);border:1px solid var(--border);border-radius:var(--rsm);font-size:12px}
+.recent-date{font-family:'DM Mono',monospace;font-size:11px;color:var(--hint);flex-shrink:0;min-width:78px}
+.recent-badge{flex-shrink:0;font-size:10px;font-weight:500;padding:2px 7px;border-radius:10px}
+.badge-in{background:var(--teal-bg);color:var(--teal-text)}
+.badge-out{background:var(--red-bg);color:var(--red-text)}
+
+/* table */
+.card-wrap{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;margin-bottom:18px}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{text-align:left;padding:8px 12px;font-size:10px;font-weight:500;letter-spacing:.07em;text-transform:uppercase;color:var(--hint);border-bottom:1px solid var(--border);background:var(--bg)}
+td{padding:8px 12px;border-bottom:1px solid var(--border);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:#faf9f7}
+.mono{font-family:'DM Mono',monospace}
+
+/* progress */
+.prog-wrap{display:flex;align-items:center;gap:7px}
+.prog-bar{flex:1;height:4px;background:var(--border);border-radius:3px;overflow:hidden;min-width:40px}
+.prog-fill{height:100%;border-radius:3px}
+.fill-teal{background:var(--teal)}
+.fill-amber{background:#E8A020}
+.fill-red{background:var(--red)}
+
+/* badge */
+.badge{display:inline-block;font-size:10px;font-weight:500;padding:2px 7px;border-radius:10px}
+.badge-teal{background:var(--teal-bg);color:var(--teal-text)}
+.badge-red{background:var(--red-bg);color:var(--red-text)}
+.badge-amber{background:var(--amber-bg);color:var(--amber-text)}
+.badge-blue{background:var(--blue-bg);color:var(--blue-text)}
+.badge-gray{background:var(--bg);color:var(--muted);border:1px solid var(--border)}
+
+/* pos grid */
+.pos-grid{display:grid;grid-template-columns:repeat(9,1fr);gap:2px;margin:6px 0}
+.pos-cell{aspect-ratio:1;border:1px solid var(--border);border-radius:3px;display:flex;align-items:center;justify-content:center;font-size:9px;font-family:'DM Mono',monospace;cursor:pointer;transition:all .1s;color:var(--muted);user-select:none}
+.pos-cell.avail{background:var(--teal-bg);border-color:#6FC4A8;color:var(--teal-text)}
+.pos-cell.avail:hover{background:#c0e8d8}
+.pos-cell.selected{background:var(--teal);border-color:var(--teal);color:#fff}
+.pos-cell.occupied{background:#f0ede8;color:#b0aaa4;cursor:default;font-size:8px}
+.pos-cell.taken{background:#f7f5f0;color:#c8c2b8;cursor:default;font-size:8px}
+.pos-cell.empty-bg{background:transparent;border-color:transparent;cursor:default}
+.pos-hint{font-size:10px;color:var(--hint);margin-bottom:4px}
+
+/* modal */
+.overlay{display:none;position:fixed;inset:0;background:rgba(20,18,14,.45);z-index:100;align-items:center;justify-content:center}
+.overlay.open{display:flex}
+.modal{background:var(--surface);border-radius:var(--r);padding:22px;width:520px;max-width:94vw;max-height:90vh;overflow-y:auto;position:relative}
+.modal-close{position:absolute;top:11px;right:13px;background:none;border:none;font-size:16px;cursor:pointer;color:var(--hint);padding:4px 6px;border-radius:4px}
+.modal-close:hover{background:var(--bg);color:var(--text)}
+.modal h2{font-size:15px;font-weight:500;margin-bottom:16px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+.form-full{grid-column:1/-1}
+.flbl{font-size:11px;color:var(--muted);margin-bottom:3px;font-weight:500}
+.finp{width:100%;padding:7px 10px;font-size:13px;border:1px solid var(--border);border-radius:var(--rsm);background:var(--surface);font-family:'DM Sans',sans-serif;outline:none;color:var(--text)}
+.finp:focus{border-color:var(--teal)}
+select.finp{cursor:pointer}
+.modal-footer{display:flex;justify-content:flex-end;gap:8px;margin-top:18px;padding-top:14px;border-top:1px solid var(--border)}
+
+/* drawer */
+.drawer{display:none;background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:18px;margin-bottom:18px}
+.drawer.open{display:block}
+.drawer-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+
+/* box overview */
+.box-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
+.box-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:16px}
+.box-card-hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.box-title{font-size:13px;font-weight:500}
+.box-sub{font-size:11px;color:var(--muted)}
+
+/* legend */
+.legend{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.legend-item{font-size:11px;color:var(--muted);display:flex;align-items:center;gap:4px}
+.legend-dot{width:10px;height:10px;border-radius:2px;flex-shrink:0}
+
+/* empty */
+.empty{text-align:center;padding:36px 20px;color:var(--hint);font-size:13px}
+.empty-icon{font-size:32px;margin-bottom:8px}
+
+/* section group */
+.section-group{margin-bottom:26px}
+.section-group-title{font-size:11px;font-weight:500;letter-spacing:.07em;text-transform:uppercase;color:var(--hint);margin-bottom:10px;padding-bottom:6px;border-bottom:1px solid var(--border)}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div style="display:flex;align-items:center;gap:12px">
+    <a href="../index.html">← Lab Tools</a>
+    <span style="color:var(--border)">|</span>
+    <h1>🧊 細胞庫</h1>
+  </div>
+  <div class="topbar-right">
+    <button class="btn" onclick="showPanel('boxes')">📦 盒子總覽</button>
+    <button class="btn" onclick="exportData()">⬇ 備份</button>
+    <label class="btn" style="cursor:pointer">⬆ 匯入<input type="file" accept=".json" style="display:none" onchange="importData(event)"></label>
+  </div>
+</div>
+
+<div class="layout">
+  <nav>
+    <div class="nav-label">細胞庫</div>
+    <button class="nav-item active" id="nav-main" onclick="showPanel('main',this)">🧬 庫存總覽</button>
+    <button class="nav-item" id="nav-batches" onclick="showPanel('batches',this)">📋 所有批次</button>
+    <div class="nav-sep"></div>
+    <div class="nav-label">位置</div>
+    <button class="nav-item" id="nav-boxes" onclick="showPanel('boxes',this)">📦 盒子總覽</button>
+  </nav>
+
+  <main>
+
+    <!-- ══ 主頁 ══ -->
+    <div id="panel-main" class="panel active">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap;gap:10px">
+        <div>
+          <div class="page-title">細胞庫總覽</div>
+          <div class="page-sub">所有細胞株的凍存狀態</div>
+        </div>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-out" onclick="openOutModal(null)">⬆ 出庫</button>
+          <button class="btn btn-in" onclick="openInModal()">⬇ 入庫</button>
+        </div>
+      </div>
+
+      <div class="stats-row" id="main-stats"></div>
+
+      <div class="section-hd">
+        <h2>細胞株庫存</h2>
+        <input class="search-bar" id="main-search" placeholder="搜尋細胞株…" oninput="renderMain()">
+      </div>
+      <div class="line-grid" id="main-line-grid"></div>
+
+      <div class="section-hd" style="margin-top:10px">
+        <h2>近期動態</h2>
+      </div>
+      <div id="recent-log" class="recent-list"></div>
+    </div>
+
+    <!-- ══ 批次 ══ -->
+    <div id="panel-batches" class="panel">
+      <div class="page-title">所有批次</div>
+      <div class="page-sub">可依細胞株篩選，點「詳細」看取用記錄</div>
+      <div class="section-hd">
+        <input class="search-bar" id="batch-search" placeholder="搜尋細胞株名稱 / Batch ID…" oninput="renderBatches()">
+        <button class="btn btn-in" onclick="openInModal()">⬇ 入庫</button>
+      </div>
+      <div id="batch-drawer" class="drawer"></div>
+      <div class="card-wrap">
+        <table>
+          <thead><tr>
+            <th>細胞株</th><th>Batch ID</th><th>P</th>
+            <th>凍存日期</th><th>總管</th><th>剩餘</th>
+            <th>位置</th><th>標註</th><th>操作</th>
+          </tr></thead>
+          <tbody id="batches-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ══ 盒子總覽 ══ -->
+    <div id="panel-boxes" class="panel">
+      <div class="page-title">盒子總覽</div>
+      <div class="page-sub">所有凍存位置的格位占用圖</div>
+      <div id="boxes-content"></div>
+    </div>
+
+  </main>
+</div>
+
+<!-- ══ 入庫 Modal ══ -->
+<div id="in-modal" class="overlay">
+  <div class="modal" style="width:560px">
+    <button class="modal-close" onclick="closeModal('in-modal')">✕</button>
+    <h2>⬇ 入庫</h2>
+    <div class="form-grid">
+      <!-- 細胞株 -->
+      <div class="form-full">
+        <div class="flbl">細胞株 *</div>
+        <select id="in-line" class="finp" onchange="onInLineChange()">
+          <option value="">— 選擇細胞株 —</option>
+          <option value="__new__">＋ 新增細胞株…</option>
+        </select>
+      </div>
+      <div class="form-full" id="in-new-line-wrap" style="display:none">
+        <div class="flbl">新細胞株名稱 *</div>
+        <input id="in-new-line-name" class="finp" placeholder="e.g. iPSC-001, HEK293T">
+      </div>
+      <!-- Passage & 日期 -->
+      <div>
+        <div class="flbl">Passage *</div>
+        <input id="in-passage" type="number" class="finp" placeholder="e.g. 12" min="0">
+      </div>
+      <div>
+        <div class="flbl">凍存日期 *</div>
+        <input id="in-date" type="date" class="finp">
+      </div>
+      <!-- 管數 -->
+      <div>
+        <div class="flbl">凍存管數 *</div>
+        <input id="in-tubes" type="number" class="finp" placeholder="e.g. 10" min="1">
+      </div>
+      <div>
+        <div class="flbl">每管細胞數（×10⁶）</div>
+        <input id="in-cells" class="finp" placeholder="e.g. 1.0">
+      </div>
+      <!-- 位置 -->
+      <div class="form-full">
+        <div class="flbl">儲存位置 *</div>
+        <select id="in-storage-type" class="finp" onchange="onInStorageTypeChange()">
+          <option value="">— 選擇 —</option>
+          <option value="ln2">液態氮（研發桶）</option>
+          <option value="-80">-80°C</option>
+        </select>
+      </div>
+      <!-- 液態氮 -->
+      <div id="in-ln2-wrap" style="display:none;grid-column:1/-1">
+        <div class="form-grid">
+          <div>
+            <div class="flbl">架子</div>
+            <select id="in-ln2-rack" class="finp" onchange="onInLN2Change()">
+              <option value="1">架子 1</option><option value="2">架子 2</option>
+              <option value="3">架子 3</option><option value="4">架子 4</option>
+              <option value="5">架子 5</option>
+            </select>
+          </div>
+          <div>
+            <div class="flbl">層位</div>
+            <select id="in-ln2-level" class="finp" onchange="onInLN2Change()">
+              <option value="1">層位 1</option><option value="2">層位 2</option>
+              <option value="3">層位 3</option><option value="4">層位 4</option>
+              <option value="5">層位 5</option><option value="6">層位 6</option>
+              <option value="7">層位 7</option><option value="8">層位 8</option>
+              <option value="9">層位 9</option><option value="10">層位 10</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <!-- -80 -->
+      <div id="in-80-wrap" style="display:none;grid-column:1/-1">
+        <div class="form-grid">
+          <div>
+            <div class="flbl">位置</div>
+            <select id="in-80-location" class="finp" onchange="onIn80Change()">
+              <option value="M02-1">M02-1</option>
+              <option value="儲藏室">儲藏室</option>
+            </select>
+          </div>
+          <div>
+            <div class="flbl">盒子</div>
+            <select id="in-80-box" class="finp" onchange="buildInPosGrid()">
+              <option value="">— 選擇盒子 —</option>
+            </select>
+          </div>
+          <div class="form-full">
+            <input id="in-80-box-new" class="finp" placeholder="輸入新盒子名稱…" style="display:none;margin-top:6px">
+          </div>
+        </div>
+      </div>
+      <!-- 格位 -->
+      <div class="form-full" id="in-pos-wrap" style="display:none">
+        <div class="pos-hint">格位選取（左上=11，右上=19，左下=91，右下=99）</div>
+        <div class="pos-grid" id="in-pos-grid"></div>
+        <div style="font-size:11px;color:var(--teal-text);margin-top:3px" id="in-pos-display">尚未選取</div>
+      </div>
+      <!-- 其他 -->
+      <div class="form-full">
+        <div class="flbl">標註（Flow結果、品質備注…）</div>
+        <input id="in-tag" class="finp" placeholder="e.g. Flow ✓ 穩定、Myco clean">
+      </div>
+      <div class="form-full">
+        <div class="flbl">備注</div>
+        <textarea id="in-note" class="finp" rows="2" style="resize:vertical"></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal('in-modal')">取消</button>
+      <button class="btn btn-primary" onclick="saveIn()">入庫</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ 出庫 Modal ══ -->
+<div id="out-modal" class="overlay">
+  <div class="modal" style="width:500px">
+    <button class="modal-close" onclick="closeModal('out-modal')">✕</button>
+    <h2>⬆ 出庫</h2>
+    <div class="form-grid">
+      <div class="form-full">
+        <div class="flbl">選擇批次 *</div>
+        <select id="out-batch" class="finp" onchange="onOutBatchChange()">
+          <option value="">— 選擇批次 —</option>
+        </select>
+      </div>
+      <div id="out-batch-info" style="grid-column:1/-1;font-size:12px;color:var(--muted);padding:8px 10px;background:var(--bg);border-radius:var(--rsm);display:none"></div>
+      <!-- 格位選取 -->
+      <div class="form-full" id="out-pos-wrap" style="display:none">
+        <div class="pos-hint">點選要取走的格位</div>
+        <div class="pos-grid" id="out-pos-grid"></div>
+        <div style="font-size:11px;color:var(--red-text);margin-top:3px" id="out-pos-display">尚未選取</div>
+      </div>
+      <!-- 無格位：直接輸入管數 -->
+      <div id="out-tubes-wrap" style="display:none">
+        <div class="flbl">取出管數 *</div>
+        <input id="out-tubes" type="number" class="finp" placeholder="1" min="1">
+      </div>
+      <div>
+        <div class="flbl">取用日期</div>
+        <input id="out-date" type="date" class="finp">
+      </div>
+      <div>
+        <div class="flbl">取用人</div>
+        <input id="out-user" class="finp" placeholder="姓名縮寫">
+      </div>
+      <div class="form-full">
+        <div class="flbl">用途</div>
+        <input id="out-purpose" class="finp" placeholder="e.g. 解凍後分化實驗">
+      </div>
+      <div class="form-full">
+        <div class="flbl">備注</div>
+        <input id="out-note" class="finp" placeholder="">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal('out-modal')">取消</button>
+      <button class="btn btn-out" onclick="saveOut()">確認出庫</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════
+const STORAGE_KEY = 'labtools_cellbank_v2';
+let STATE = { lines: [], batches: [] };
+
+function saveState(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(STATE)); }
+function loadState(){
+  try{ const r=localStorage.getItem(STORAGE_KEY); if(r) STATE=JSON.parse(r); }catch(e){}
+}
+
+// ═══════════════════════════════════════════════
+// HELPERS
+// ═══════════════════════════════════════════════
+function getLine(id){ return STATE.lines.find(l=>l.id===id); }
+function getBatches(lineId){ return STATE.batches.filter(b=>b.lineId===lineId); }
+function totalRem(lineId){ return getBatches(lineId).reduce((s,b)=>s+(b.tubesRemaining||0),0); }
+function todayStr(){ return new Date().toISOString().slice(0,10); }
+function fmtDate(s){
+  if(!s) return '—';
+  const d=new Date(s+'T00:00:00');
+  return d.getFullYear()+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+String(d.getDate()).padStart(2,'0');
+}
+function genBatchId(lineId){
+  const l=getLine(lineId);
+  const abbr=(l?.name||'CB').replace(/\s+/g,'').toUpperCase().slice(0,4);
+  const d=new Date();
+  const ym=d.getFullYear().toString().slice(2)+String(d.getMonth()+1).padStart(2,'0');
+  const n=(STATE.batches.filter(b=>b.lineId===lineId).length+1).toString().padStart(2,'0');
+  return abbr+'-'+ym+'-'+n;
+}
+// pos: row*10+col, row=1-9(top-bottom), col=1-9(left-right)
+// so 11=top-left, 19=top-right, 91=bottom-left, 99=bottom-right
+function rowColToPos(r,c){ return r*10+c; }
+function posLabel(p){ return String(p); }
+
+function getOccupiedPositions(storageKey, excludeBatchId){
+  const occ={};
+  STATE.batches.forEach(b=>{
+    if(b.id===excludeBatchId) return;
+    if(b.storageKey!==storageKey) return;
+    (b.positions||[]).forEach(p=>{
+      if(!(b.usedPositions||[]).includes(p)){
+        occ[p]={lineId:b.lineId,batchId:b.batchId,passage:b.passage};
+      }
+    });
+  });
+  return occ;
+}
+
+function getStorageKey(b){
+  // unique key for a box
+  if(b.storageType==='ln2') return 'LN2-架'+b.ln2Rack+'-層'+b.ln2Level;
+  if(b.storageType==='-80') return '-80-'+b.box80Location+'-'+b.box80Name;
+  return 'unknown';
+}
+
+function getStorageLabel(b){
+  if(b.storageType==='ln2') return '研發桶 架'+b.ln2Rack+' 層'+b.ln2Level;
+  if(b.storageType==='-80') return '-80 '+b.box80Location+' '+b.box80Name;
+  return '—';
+}
+
+// collect all unique storage boxes
+function getAllBoxes(){
+  const map={};
+  STATE.batches.forEach(b=>{
+    if(!b.storageType) return;
+    const key=getStorageKey(b);
+    if(!map[key]) map[key]={key, storageType:b.storageType, label:getStorageLabel(b), batches:[]};
+    map[key].batches.push(b);
+  });
+  return Object.values(map);
+}
+
+// get all -80 box names for given location
+function get80BoxNames(location){
+  const names=new Set();
+  STATE.batches.forEach(b=>{
+    if(b.storageType==='-80'&&b.box80Location===location&&b.box80Name) names.add(b.box80Name);
+  });
+  return [...names].sort();
+}
+
+// ═══════════════════════════════════════════════
+// NAV
+// ═══════════════════════════════════════════════
+function showPanel(id, el){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('panel-'+id).classList.add('active');
+  if(el) el.classList.add('active');
+  else {
+    const navEl=document.getElementById('nav-'+id);
+    if(navEl) navEl.classList.add('active');
+  }
+  if(id==='main') renderMain();
+  if(id==='batches') renderBatches();
+  if(id==='boxes') renderBoxes();
+}
+
+// ═══════════════════════════════════════════════
+// MAIN PANEL
+// ═══════════════════════════════════════════════
+function renderMain(){
+  const q=(document.getElementById('main-search')?.value||'').toLowerCase();
+
+  // stats
+  const totalLines=STATE.lines.length;
+  const totalBatches=STATE.batches.length;
+  const totalTubes=STATE.batches.reduce((s,b)=>s+(b.tubesRemaining||0),0);
+  document.getElementById('main-stats').innerHTML=`
+    <div class="stat-card"><div class="stat-label">細胞株</div><div class="stat-val">${totalLines}</div><div class="stat-sub">種</div></div>
+    <div class="stat-card"><div class="stat-label">凍存批次</div><div class="stat-val">${totalBatches}</div><div class="stat-sub">批</div></div>
+    <div class="stat-card"><div class="stat-label">總管數</div><div class="stat-val">${totalTubes}</div><div class="stat-sub">管剩餘</div></div>
+  `;
+
+  // line cards
+  let lines=STATE.lines;
+  if(q) lines=lines.filter(l=>l.name.toLowerCase().includes(q));
+  const grid=document.getElementById('main-line-grid');
+  if(!lines.length){
+    grid.innerHTML=`<div class="empty"><div class="empty-icon">🧬</div>${q?'找不到符合的細胞株':'尚未建立任何細胞株'}<br><br><button class="btn btn-in" onclick="openInModal()">⬇ 入庫</button></div>`;
+  } else {
+    grid.innerHTML=lines.map(l=>{
+      const rem=totalRem(l.id);
+      const batches=getBatches(l.id);
+      const maxP=batches.length?'P'+Math.max(...batches.map(b=>b.passage||0)):'—';
+      const tags=[...new Set(batches.filter(b=>b.tag).map(b=>b.tag))].slice(0,2);
+      return `<div class="line-card">
+        <div class="line-card-name">${l.name}</div>
+        <div class="line-card-sub">${maxP} · ${batches.length} 批次</div>
+        ${tags.map(t=>`<span class="badge badge-blue" style="margin-bottom:6px;margin-right:3px;font-size:10px">${t}</span>`).join('')}
+        <div style="display:flex;align-items:baseline;gap:5px;margin-top:4px">
+          <span class="line-card-count">${rem}</span>
+          <span class="line-card-count-lbl">管剩餘</span>
+        </div>
+        <div style="display:flex;gap:5px;margin-top:10px">
+          <button class="btn-sm" onclick="filterBatches('${l.id}')">批次</button>
+          <button class="btn-sm btn-sm-red" onclick="deleteLine('${l.id}')">刪除</button>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  // recent log (last 8 events across all batches)
+  const events=[];
+  STATE.batches.forEach(b=>{
+    const l=getLine(b.lineId);
+    const name=l?.name||'?';
+    // in event
+    events.push({date:b.freezeDate||'', type:'in', text:`${name} P${b.passage||'?'} 入庫 ${b.tubesTotal||0} 管`, loc:getStorageLabel(b), batchId:b.batchId});
+    // out events
+    (b.outLog||[]).forEach(e=>{
+      events.push({date:e.date||'', type:'out', text:`${name} P${b.passage||'?'} 出庫 ${e.tubes} 管`, loc:e.positions?.length?'格位 '+e.positions.join(' '):'', user:e.user||''});
+    });
+  });
+  events.sort((a,b)=>b.date>a.date?1:-1);
+  const recent=events.slice(0,10);
+  const logEl=document.getElementById('recent-log');
+  if(!recent.length){
+    logEl.innerHTML=`<div style="font-size:12px;color:var(--hint);padding:12px 0">尚無動態記錄</div>`;
+  } else {
+    logEl.innerHTML=recent.map(e=>`
+      <div class="recent-item">
+        <span class="recent-date">${fmtDate(e.date)}</span>
+        <span class="recent-badge ${e.type==='in'?'badge-in':'badge-out'}">${e.type==='in'?'入庫':'出庫'}</span>
+        <span style="flex:1">${e.text}</span>
+        <span style="font-size:11px;color:var(--hint)">${e.loc||e.user||''}</span>
+      </div>`).join('');
+  }
+}
+
+function filterBatches(lineId){
+  showPanel('batches', document.getElementById('nav-batches'));
+  const l=getLine(lineId);
+  document.getElementById('batch-search').value=l?.name||'';
+  renderBatches();
+}
+
+// ═══════════════════════════════════════════════
+// BATCHES PANEL
+// ═══════════════════════════════════════════════
+function renderBatches(){
+  const q=(document.getElementById('batch-search')?.value||'').toLowerCase();
+  let list=[...STATE.batches];
+  if(q) list=list.filter(b=>{
+    const l=getLine(b.lineId);
+    return (l?.name||'').toLowerCase().includes(q)||(b.batchId||'').toLowerCase().includes(q);
+  });
+  list.sort((a,b)=>(b.freezeDate||'')>(a.freezeDate||'')?1:-1);
+  const tbody=document.getElementById('batches-tbody');
+  if(!list.length){
+    tbody.innerHTML=`<tr><td colspan="9"><div class="empty">尚無批次記錄</div></td></tr>`;
+    return;
+  }
+  tbody.innerHTML=list.map(b=>{
+    const l=getLine(b.lineId);
+    const total=b.tubesTotal||0;
+    const rem=b.tubesRemaining??total;
+    const pct=total>0?Math.round(rem/total*100):0;
+    const fc=pct>50?'fill-teal':pct>20?'fill-amber':'fill-red';
+    return `<tr>
+      <td><strong>${l?.name||'?'}</strong></td>
+      <td class="mono" style="font-size:11px">${b.batchId||'—'}</td>
+      <td style="font-size:12px">P${b.passage??'?'}</td>
+      <td style="font-size:11px;color:var(--muted)">${fmtDate(b.freezeDate)}</td>
+      <td style="font-size:12px">${total}</td>
+      <td>
+        <div class="prog-wrap">
+          <div class="prog-bar"><div class="prog-fill ${fc}" style="width:${pct}%"></div></div>
+          <span style="font-size:11px;min-width:32px">${rem}/${total}</span>
+        </div>
+      </td>
+      <td style="font-size:11px;color:var(--muted)">${getStorageLabel(b)}</td>
+      <td style="font-size:11px;max-width:120px;overflow:hidden;text-overflow:ellipsis">${b.tag||'—'}</td>
+      <td style="display:flex;gap:4px;flex-wrap:wrap">
+        <button class="btn-sm btn-out" style="border-color:#e8b4b4;color:var(--red-text)" onclick="openOutModal('${b.id}')">出庫</button>
+        <button class="btn-sm" onclick="toggleBatchDetail('${b.id}')">詳細</button>
+        <button class="btn-sm btn-sm-red" onclick="deleteBatch('${b.id}')">刪除</button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+let openDrawerBatchId=null;
+function toggleBatchDetail(batchId){
+  const drawer=document.getElementById('batch-drawer');
+  if(openDrawerBatchId===batchId&&drawer.classList.contains('open')){
+    drawer.classList.remove('open'); openDrawerBatchId=null; return;
+  }
+  openDrawerBatchId=batchId;
+  const b=STATE.batches.find(x=>x.id===batchId);
+  const l=getLine(b?.lineId);
+  const logHtml=(b?.outLog||[]).length
+    ? (b.outLog).map(e=>`
+        <div style="display:flex;gap:10px;padding:6px 10px;background:var(--bg);border-radius:var(--rsm);font-size:12px;align-items:center">
+          <span style="font-family:'DM Mono',monospace;font-size:11px;color:var(--hint);flex-shrink:0">${fmtDate(e.date)}</span>
+          <span class="badge badge-red" style="flex-shrink:0">-${e.tubes}管</span>
+          <span style="color:var(--muted)">${e.positions?.length?'格位 '+e.positions.join(' '):''} ${e.user?'· '+e.user:''} ${e.purpose?'· '+e.purpose:''}</span>
+        </div>`).join('')
+    : '<div style="font-size:12px;color:var(--hint)">尚無出庫記錄</div>';
+
+  // positions map
+  let posHtml='';
+  if(b.positions?.length){
+    posHtml=`<div style="margin-top:12px">
+      <div style="font-size:10px;font-weight:500;color:var(--hint);text-transform:uppercase;letter-spacing:.07em;margin-bottom:6px">格位狀況</div>
+      <div class="pos-grid" style="max-width:220px">`;
+    for(let r=1;r<=9;r++) for(let c=1;c<=9;c++){
+      const p=rowColToPos(r,c);
+      const hasBatch=b.positions.includes(p);
+      const taken=(b.usedPositions||[]).includes(p);
+      if(hasBatch&&taken) posHtml+=`<div class="pos-cell taken" title="已取用">✓</div>`;
+      else if(hasBatch) posHtml+=`<div class="pos-cell avail" style="cursor:default">${p}</div>`;
+      else posHtml+=`<div class="pos-cell empty-bg"></div>`;
+    }
+    posHtml+=`</div></div>`;
+  }
+
+  drawer.innerHTML=`
+    <div class="drawer-hd">
+      <div style="font-size:14px;font-weight:500">${l?.name||'?'} · ${b?.batchId||''} · P${b?.passage??'?'}</div>
+      <button class="btn-sm" onclick="document.getElementById('batch-drawer').classList.remove('open');openDrawerBatchId=null">收起</button>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:14px;font-size:12px">
+      <div><div class="flbl">凍存日期</div>${fmtDate(b?.freezeDate)}</div>
+      <div><div class="flbl">每管細胞數</div>${b?.cells||'—'} ×10⁶</div>
+      <div><div class="flbl">位置</div>${getStorageLabel(b)}</div>
+      <div><div class="flbl">剩餘/總計</div>${b?.tubesRemaining??b?.tubesTotal??0} / ${b?.tubesTotal||0} 管</div>
+    </div>
+    ${b?.tag?`<div style="margin-bottom:10px"><span class="badge badge-blue">${b.tag}</span></div>`:''}
+    ${b?.note?`<div style="font-size:12px;color:var(--muted);margin-bottom:12px">備注：${b.note}</div>`:''}
+    ${posHtml}
+    <div style="font-size:10px;font-weight:500;color:var(--hint);text-transform:uppercase;letter-spacing:.07em;margin-top:14px;margin-bottom:6px">出庫記錄</div>
+    <div style="display:flex;flex-direction:column;gap:5px">${logHtml}</div>`;
+  drawer.classList.add('open');
+}
+
+// ═══════════════════════════════════════════════
+// BOXES PANEL
+// ═══════════════════════════════════════════════
+function renderBoxes(){
+  const boxes=getAllBoxes();
+  const content=document.getElementById('boxes-content');
+  if(!boxes.length){ content.innerHTML=`<div class="empty"><div class="empty-icon">📦</div>尚無凍存位置記錄</div>`; return; }
+
+  // group by type
+  const ln2=boxes.filter(b=>b.storageType==='ln2');
+  const m80=boxes.filter(b=>b.storageType==='-80');
+  let html='';
+
+  if(ln2.length){
+    html+=`<div class="section-group"><div class="section-group-title">液態氮 — 研發桶</div><div class="box-grid">`;
+    ln2.sort((a,b)=>a.key>b.key?1:-1).forEach(box=>{ html+=renderBoxCard(box); });
+    html+=`</div></div>`;
+  }
+  if(m80.length){
+    html+=`<div class="section-group"><div class="section-group-title">-80°C 冰箱</div><div class="box-grid">`;
+    m80.sort((a,b)=>a.key>b.key?1:-1).forEach(box=>{ html+=renderBoxCard(box); });
+    html+=`</div></div>`;
+  }
+  content.innerHTML=html;
+}
+
+function renderBoxCard(box){
+  // build occ map
+  const occ={};
+  box.batches.forEach(b=>{
+    (b.positions||[]).forEach(p=>{
+      if(!(b.usedPositions||[]).includes(p)){
+        const l=getLine(b.lineId);
+        occ[p]={name:l?.name||'?', passage:b.passage, batchId:b.batchId};
+      }
+    });
+  });
+  const usedCount=Object.keys(occ).length;
+
+  let gridHtml='<div class="pos-grid" style="margin-top:8px">';
+  for(let r=1;r<=9;r++) for(let c=1;c<=9;c++){
+    const p=rowColToPos(r,c);
+    const info=occ[p];
+    if(info){
+      const abbr=info.name.replace(/\s+/g,'').slice(0,3).toUpperCase();
+      gridHtml+=`<div class="pos-cell occupied" title="${info.name} P${info.passage||'?'} [${info.batchId||''}]">${abbr}</div>`;
+    } else {
+      gridHtml+=`<div class="pos-cell" style="color:var(--border);font-size:8px">${p}</div>`;
+    }
+  }
+  gridHtml+='</div>';
+
+  // legend
+  const lineSet=[...new Set(box.batches.map(b=>b.lineId))];
+  const legendHtml='<div class="legend">'+lineSet.map(lid=>{
+    const l=getLine(lid);
+    const cnt=box.batches.filter(b=>b.lineId===lid).reduce((s,b)=>s+(b.tubesRemaining||0),0);
+    return `<span class="legend-item"><div class="legend-dot" style="background:var(--teal-bg);border:1px solid var(--teal)"></div>${l?.name||'?'}：${cnt}管</span>`;
+  }).join('')+'</div>';
+
+  return `<div class="box-card">
+    <div class="box-card-hd">
+      <div><div class="box-title">${box.label}</div><div class="box-sub">${usedCount} 格占用</div></div>
+    </div>
+    ${gridHtml}
+    ${legendHtml}
+  </div>`;
+}
+
+// ═══════════════════════════════════════════════
+// IN MODAL
+// ═══════════════════════════════════════════════
+let inSelectedPositions=[];
+
+function openInModal(){
+  inSelectedPositions=[];
+  document.getElementById('in-date').value=todayStr();
+  ['in-passage','in-tubes','in-cells','in-tag','in-note'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+  document.getElementById('in-storage-type').value='';
+  document.getElementById('in-ln2-wrap').style.display='none';
+  document.getElementById('in-80-wrap').style.display='none';
+  document.getElementById('in-pos-wrap').style.display='none';
+  document.getElementById('in-new-line-wrap').style.display='none';
+
+  // populate line select
+  const sel=document.getElementById('in-line');
+  sel.innerHTML='<option value="">— 選擇細胞株 —</option>'+
+    STATE.lines.map(l=>`<option value="${l.id}">${l.name}</option>`).join('')+
+    '<option value="__new__">＋ 新增細胞株…</option>';
+  document.getElementById('in-modal').classList.add('open');
+}
+
+function onInLineChange(){
+  const val=document.getElementById('in-line').value;
+  document.getElementById('in-new-line-wrap').style.display=val==='__new__'?'block':'none';
+}
+
+function onInStorageTypeChange(){
+  const t=document.getElementById('in-storage-type').value;
+  document.getElementById('in-ln2-wrap').style.display=t==='ln2'?'block':'none';
+  document.getElementById('in-80-wrap').style.display=t==='-80'?'block':'none';
+  document.getElementById('in-pos-wrap').style.display='none';
+  inSelectedPositions=[];
+  if(t==='ln2') buildInPosGrid();
+  if(t==='-80') refresh80BoxSelect();
+}
+
+function onInLN2Change(){ buildInPosGrid(); }
+
+function onIn80Change(){
+  refresh80BoxSelect();
+}
+
+function refresh80BoxSelect(){
+  const loc=document.getElementById('in-80-location').value;
+  const sel=document.getElementById('in-80-box');
+  const names=get80BoxNames(loc);
+  sel.innerHTML='<option value="">— 選擇盒子 —</option>'+
+    names.map(n=>`<option value="${n}">${n}</option>`).join('')+
+    '<option value="__new__">＋ 新增盒子…</option>';
+  document.getElementById('in-80-box-new').style.display='none';
+  inSelectedPositions=[];
+  buildInPosGrid();
+}
+
+document.addEventListener('DOMContentLoaded',()=>{
+  document.getElementById('in-80-box').addEventListener('change',function(){
+    const isNew=this.value==='__new__';
+    document.getElementById('in-80-box-new').style.display=isNew?'block':'none';
+    inSelectedPositions=[];
+    buildInPosGrid();
+  });
+});
+
+function getInStorageKey(){
+  const t=document.getElementById('in-storage-type').value;
+  if(t==='ln2'){
+    const rack=document.getElementById('in-ln2-rack').value;
+    const level=document.getElementById('in-ln2-level').value;
+    return 'LN2-架'+rack+'-層'+level;
+  }
+  if(t==='-80'){
+    const loc=document.getElementById('in-80-location').value;
+    const boxSel=document.getElementById('in-80-box').value;
+    const boxName=boxSel==='__new__'?document.getElementById('in-80-box-new').value.trim():boxSel;
+    return '-80-'+loc+'-'+boxName;
+  }
+  return null;
+}
+
+function buildInPosGrid(){
+  const storageType=document.getElementById('in-storage-type').value;
+  if(!storageType){ document.getElementById('in-pos-wrap').style.display='none'; return; }
+  const storageKey=getInStorageKey();
+  if(!storageKey){ document.getElementById('in-pos-wrap').style.display='none'; return; }
+  // for -80, check box is chosen
+  if(storageType==='-80'){
+    const boxSel=document.getElementById('in-80-box').value;
+    const boxNew=document.getElementById('in-80-box-new').value.trim();
+    if(!boxSel||(boxSel==='__new__'&&!boxNew)){ document.getElementById('in-pos-wrap').style.display='none'; return; }
+  }
+  document.getElementById('in-pos-wrap').style.display='block';
+  const occ=getOccupiedPositions(storageKey, null);
+  const grid=document.getElementById('in-pos-grid');
+  grid.innerHTML='';
+  for(let r=1;r<=9;r++) for(let c=1;c<=9;c++){
+    const p=rowColToPos(r,c);
+    const cell=document.createElement('div');
+    if(occ[p]){
+      const l=getLine(occ[p].lineId);
+      const abbr=(l?.name||'?').replace(/\s+/g,'').slice(0,3).toUpperCase();
+      cell.className='pos-cell occupied';
+      cell.textContent=abbr;
+      cell.title=(l?.name||'?')+' P'+(occ[p].passage||'?');
+    } else {
+      const isSel=inSelectedPositions.includes(p);
+      cell.className='pos-cell '+(isSel?'selected':'avail');
+      cell.textContent=p;
+      cell.onclick=()=>{
+        const idx=inSelectedPositions.indexOf(p);
+        if(idx>=0) inSelectedPositions.splice(idx,1); else inSelectedPositions.push(p);
+        buildInPosGrid(); updateInPosDisplay();
+      };
+    }
+    grid.appendChild(cell);
+  }
+  updateInPosDisplay();
+}
+
+function updateInPosDisplay(){
+  const el=document.getElementById('in-pos-display');
+  el.textContent=inSelectedPositions.length>0
+    ?'已選取：'+[...inSelectedPositions].sort((a,b)=>a-b).join(' ')+'（共 '+inSelectedPositions.length+' 格）'
+    :'尚未選取';
+}
+
+function saveIn(){
+  let lineId=document.getElementById('in-line').value;
+  if(!lineId){ alert('請選擇細胞株'); return; }
+
+  // new line
+  if(lineId==='__new__'){
+    const name=document.getElementById('in-new-line-name').value.trim();
+    if(!name){ alert('請輸入細胞株名稱'); return; }
+    const newLine={id:'cl'+Date.now(), name};
+    STATE.lines.push(newLine);
+    lineId=newLine.id;
+  }
+
+  const passage=document.getElementById('in-passage').value;
+  const tubes=parseInt(document.getElementById('in-tubes').value);
+  const date=document.getElementById('in-date').value;
+  if(!passage){ alert('請輸入 Passage'); return; }
+  if(!tubes||tubes<1){ alert('請輸入凍存管數'); return; }
+  if(!date){ alert('請輸入凍存日期'); return; }
+  const storageType=document.getElementById('in-storage-type').value;
+  if(!storageType){ alert('請選擇儲存位置'); return; }
+
+  let batchData={
+    id:'cb'+Date.now(),
+    lineId,
+    batchId:genBatchId(lineId),
+    passage:parseInt(passage),
+    freezeDate:date,
+    tubesTotal:tubes,
+    tubesRemaining:tubes,
+    cells:document.getElementById('in-cells').value.trim(),
+    storageType,
+    tag:document.getElementById('in-tag').value.trim(),
+    note:document.getElementById('in-note').value.trim(),
+    positions:[...inSelectedPositions],
+    usedPositions:[],
+    outLog:[],
+  };
+
+  if(storageType==='ln2'){
+    batchData.ln2Rack=document.getElementById('in-ln2-rack').value;
+    batchData.ln2Level=document.getElementById('in-ln2-level').value;
+  } else if(storageType==='-80'){
+    batchData.box80Location=document.getElementById('in-80-location').value;
+    const boxSel=document.getElementById('in-80-box').value;
+    batchData.box80Name=boxSel==='__new__'?document.getElementById('in-80-box-new').value.trim():boxSel;
+    if(!batchData.box80Name){ alert('請輸入盒子名稱'); return; }
+  }
+
+  // storageKey for cross-batch pos lookup
+  batchData.storageKey=getStorageKey(batchData);
+
+  STATE.batches.push(batchData);
+  saveState();
+  closeModal('in-modal');
+  renderMain();
+  if(document.getElementById('panel-batches').classList.contains('active')) renderBatches();
+}
+
+// ═══════════════════════════════════════════════
+// OUT MODAL
+// ═══════════════════════════════════════════════
+let outSelectedPositions=[];
+let currentOutBatchId=null;
+
+function openOutModal(batchId){
+  outSelectedPositions=[];
+  currentOutBatchId=batchId;
+  document.getElementById('out-date').value=todayStr();
+  ['out-user','out-purpose','out-note'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('out-tubes-wrap').style.display='none';
+  document.getElementById('out-pos-wrap').style.display='none';
+  document.getElementById('out-batch-info').style.display='none';
+
+  // populate batch select (only batches with remaining > 0)
+  const sel=document.getElementById('out-batch');
+  const available=STATE.batches.filter(b=>b.tubesRemaining>0);
+  sel.innerHTML='<option value="">— 選擇批次 —</option>'+
+    available.map(b=>{
+      const l=getLine(b.lineId);
+      return `<option value="${b.id}" ${b.id===batchId?'selected':''}>${l?.name||'?'} P${b.passage||'?'} · ${b.batchId||''} · ${b.tubesRemaining}管剩</option>`;
+    }).join('');
+
+  if(batchId) onOutBatchChange();
+  document.getElementById('out-modal').classList.add('open');
+}
+
+function onOutBatchChange(){
+  const bId=document.getElementById('out-batch').value;
+  currentOutBatchId=bId;
+  outSelectedPositions=[];
+  const infoEl=document.getElementById('out-batch-info');
+  if(!bId){ infoEl.style.display='none'; document.getElementById('out-pos-wrap').style.display='none'; document.getElementById('out-tubes-wrap').style.display='none'; return; }
+  const b=STATE.batches.find(x=>x.id===bId);
+  const l=getLine(b?.lineId);
+  infoEl.style.display='block';
+  infoEl.innerHTML=`<strong>${l?.name||'?'}</strong> · ${b?.batchId||''} · P${b?.passage??'?'} · 剩餘 <strong>${b?.tubesRemaining||0}</strong> 管 · ${getStorageLabel(b)}`;
+
+  if(b?.positions?.length){
+    document.getElementById('out-pos-wrap').style.display='block';
+    document.getElementById('out-tubes-wrap').style.display='none';
+    buildOutPosGrid(bId);
+  } else {
+    document.getElementById('out-pos-wrap').style.display='none';
+    document.getElementById('out-tubes-wrap').style.display='block';
+    document.getElementById('out-tubes').value='1';
+  }
+}
+
+function buildOutPosGrid(batchId){
+  const b=STATE.batches.find(x=>x.id===batchId);
+  if(!b) return;
+  const remaining=(b.positions||[]).filter(p=>!(b.usedPositions||[]).includes(p));
+  const grid=document.getElementById('out-pos-grid');
+  grid.innerHTML='';
+  for(let r=1;r<=9;r++) for(let c=1;c<=9;c++){
+    const p=rowColToPos(r,c);
+    const cell=document.createElement('div');
+    const taken=(b.usedPositions||[]).includes(p);
+    const hasBatch=(b.positions||[]).includes(p);
+    if(!hasBatch){ cell.className='pos-cell empty-bg'; }
+    else if(taken){ cell.className='pos-cell taken'; cell.textContent='✓'; cell.title='已取用'; }
+    else {
+      const isSel=outSelectedPositions.includes(p);
+      cell.className='pos-cell '+(isSel?'selected':'avail');
+      cell.textContent=p;
+      cell.style.cssText=isSel?'':'background:#FCEBEB;border-color:#e8b4b4;color:var(--red-text)';
+      cell.onclick=()=>{
+        const idx=outSelectedPositions.indexOf(p);
+        if(idx>=0) outSelectedPositions.splice(idx,1); else outSelectedPositions.push(p);
+        buildOutPosGrid(batchId); updateOutPosDisplay();
+      };
+    }
+    grid.appendChild(cell);
+  }
+  updateOutPosDisplay();
+}
+
+function updateOutPosDisplay(){
+  const el=document.getElementById('out-pos-display');
+  el.textContent=outSelectedPositions.length>0
+    ?'已選取：'+[...outSelectedPositions].sort((a,b)=>a-b).join(' ')+'（共 '+outSelectedPositions.length+' 管）'
+    :'尚未選取';
+}
+
+function saveOut(){
+  const bId=currentOutBatchId||document.getElementById('out-batch').value;
+  if(!bId){ alert('請選擇批次'); return; }
+  const b=STATE.batches.find(x=>x.id===bId);
+  if(!b) return;
+
+  let tubesOut=0;
+  let positions=[];
+
+  if(b.positions?.length){
+    if(outSelectedPositions.length===0){ alert('請點選要取走的格位'); return; }
+    positions=[...outSelectedPositions];
+    tubesOut=positions.length;
+  } else {
+    tubesOut=parseInt(document.getElementById('out-tubes').value)||0;
+    if(tubesOut<1){ alert('請輸入取出管數'); return; }
+  }
+
+  if(tubesOut>b.tubesRemaining){ alert(`取出管數（${tubesOut}）超過剩餘庫存（${b.tubesRemaining}）`); return; }
+
+  b.tubesRemaining-=tubesOut;
+  b.usedPositions=[...(b.usedPositions||[]),...positions];
+  b.outLog=b.outLog||[];
+  b.outLog.push({
+    date:document.getElementById('out-date').value,
+    tubes:tubesOut,
+    positions,
+    user:document.getElementById('out-user').value.trim(),
+    purpose:document.getElementById('out-purpose').value.trim(),
+    note:document.getElementById('out-note').value.trim(),
+  });
+
+  saveState();
+  closeModal('out-modal');
+  renderMain();
+  if(document.getElementById('panel-batches').classList.contains('active')) renderBatches();
+}
+
+// ═══════════════════════════════════════════════
+// DELETE
+// ═══════════════════════════════════════════════
+function deleteLine(lineId){
+  const l=getLine(lineId);
+  const bc=getBatches(lineId).length;
+  if(!confirm(`確定刪除「${l?.name}」？${bc>0?'\n（'+bc+' 筆批次也會一併刪除）':''}`)) return;
+  STATE.lines=STATE.lines.filter(x=>x.id!==lineId);
+  STATE.batches=STATE.batches.filter(x=>x.lineId!==lineId);
+  saveState(); renderMain();
+}
+function deleteBatch(batchId){
+  const b=STATE.batches.find(x=>x.id===batchId);
+  if(!b||!confirm(`確定刪除批次 ${b.batchId||batchId}？`)) return;
+  STATE.batches=STATE.batches.filter(x=>x.id!==batchId);
+  saveState(); renderBatches(); renderMain();
+}
+
+// ═══════════════════════════════════════════════
+// MODAL UTILS
+// ═══════════════════════════════════════════════
+function closeModal(id){ document.getElementById(id).classList.remove('open'); }
+document.addEventListener('click',e=>{
+  ['in-modal','out-modal'].forEach(id=>{
+    const el=document.getElementById(id);
+    if(el&&e.target===el) el.classList.remove('open');
+  });
+});
+
+// ═══════════════════════════════════════════════
+// EXPORT / IMPORT
+// ═══════════════════════════════════════════════
+function exportData(){
+  const blob=new Blob([JSON.stringify(STATE,null,2)],{type:'application/json'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='cell_bank_'+todayStr()+'.json';
+  a.click();
+}
+function importData(event){
+  const file=event.target.files[0]; if(!file) return;
+  const reader=new FileReader();
+  reader.onload=e=>{
+    try{
+      const data=JSON.parse(e.target.result);
+      if(!data.lines||!data.batches){alert('格式錯誤');return;}
+      if(!confirm('確定覆蓋現有資料？')) return;
+      STATE=data; saveState(); renderMain(); alert('匯入成功！');
+    }catch{alert('JSON 解析失敗');}
+  };
+  reader.readAsText(file);
+}
+
+// ═══════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════
+loadState();
+renderMain();
+</script>
+</body>
+</html>

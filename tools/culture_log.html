@@ -1,0 +1,1276 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>細胞培養日誌</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#f5f3ee;--surface:#fff;--border:#e0dbd2;--border-strong:#c8c2b8;
+  --text:#1a1815;--muted:#7a7570;--hint:#b0aaa4;
+  --accent:#534AB7;--accent-bg:#EEEDFE;--accent-t:#3C3489;
+  --green:#0F6E56;--green-bg:#E1F5EE;
+  --red:#993C1D;--red-bg:#FAECE7;
+  --amber:#854F0B;--amber-bg:#FAEEDA;
+  --blue:#185FA5;--blue-bg:#E6F1FB;
+  --pink:#993556;--pink-bg:#FBEAF0;
+  --purple:#6B3FA0;--purple-bg:#F0EAFB;
+  --gray-bg:#F1EFE8;
+  --r:10px;--rsm:6px;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;}
+
+.topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:0 28px;height:52px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:200;}
+.topbar-left{display:flex;align-items:center;gap:12px;}
+.topbar a{font-size:12px;color:var(--muted);text-decoration:none;}.topbar a:hover{color:var(--text);}
+.topbar h1{font-size:15px;font-weight:500;}
+.topbar-right{display:flex;align-items:center;gap:8px;}
+
+.breadcrumb{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);margin-bottom:16px;}
+.breadcrumb a{color:var(--blue);cursor:pointer;}.breadcrumb a:hover{text-decoration:underline;}
+
+.btn{padding:7px 14px;font-size:13px;font-weight:500;border-radius:var(--rsm);cursor:pointer;border:none;font-family:'DM Sans',sans-serif;transition:all .1s;}
+.btn-primary{background:var(--accent);color:#fff;}.btn-primary:hover{background:var(--accent-t);}
+.btn-secondary{background:var(--bg);color:var(--muted);border:1px solid var(--border);}.btn-secondary:hover{color:var(--text);border-color:var(--border-strong);}
+.btn-danger{background:var(--red-bg);color:var(--red);border:1px solid #e8c4b8;}.btn-danger:hover{background:#f4d4cb;}
+.btn-sm{padding:5px 12px;font-size:12px;}
+.btn-xs{padding:3px 8px;font-size:11px;}
+.btn-ghost{background:transparent;border:1px solid transparent;color:var(--hint);}.btn-ghost:hover{background:var(--bg);border-color:var(--border);color:var(--muted);}
+.btn-icon{padding:4px 7px;font-size:12px;background:transparent;border:1px solid var(--border);border-radius:var(--rsm);cursor:pointer;color:var(--muted);}.btn-icon:hover{background:var(--bg);color:var(--text);}
+
+.panel{display:none;}.panel.active{display:block;}
+
+/* TABLE */
+.data-table{width:100%;border-collapse:collapse;font-size:12px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;}
+.data-table th{text-align:left;padding:8px 12px;font-size:11px;font-weight:500;color:var(--muted);border-bottom:1px solid var(--border);background:var(--bg);white-space:nowrap;}
+.data-table td{padding:8px 12px;border-bottom:1px solid var(--border);color:var(--text);vertical-align:middle;}
+.data-table tr:last-child td{border-bottom:none;}
+.data-table tr.day-first td{border-top:1.5px solid var(--border-strong);}
+.data-table tr:hover td{background:#faf9f6;}
+.date-cell{font-family:'DM Mono',monospace;font-size:11px;color:var(--muted);white-space:nowrap;}
+.cell-link{color:var(--blue);cursor:pointer;font-weight:500;}.cell-link:hover{text-decoration:underline;}
+.mono{font-family:'DM Mono',monospace;}
+
+/* TAGS */
+.tag{display:inline-flex;align-items:center;font-size:10px;font-weight:500;padding:2px 8px;border-radius:20px;white-space:nowrap;letter-spacing:.03em;}
+.t-thaw{background:var(--blue-bg);color:var(--blue);}
+.t-passage{background:var(--green-bg);color:var(--green);}
+.t-feed{background:#E6F7FF;color:#0A5B85;}
+.t-diff{background:var(--pink-bg);color:var(--pink);}
+.t-freeze{background:var(--purple-bg);color:var(--purple);}
+.t-assay{background:var(--amber-bg);color:var(--amber);}
+.t-obs{background:var(--gray-bg);color:var(--muted);}
+.t-alert{background:var(--red-bg);color:var(--red);}
+.ct{display:inline-block;font-size:10px;font-weight:500;padding:2px 8px;border-radius:4px;letter-spacing:.03em;}
+
+/* STATS */
+.stats-row{display:flex;gap:10px;margin-bottom:20px;flex-wrap:wrap;}
+.stat{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:12px 16px;flex:1;min-width:110px;}
+.stat .sl{font-size:11px;color:var(--hint);margin-bottom:3px;}
+.stat .sv{font-family:'DM Mono',monospace;font-size:20px;font-weight:500;}
+.stat.s-accent{border-color:#b0a8f0;}.stat.s-accent .sv{color:var(--accent);}
+
+/* CELL PANEL */
+.thaw-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:16px 20px;margin-bottom:20px;}
+.thaw-card-title{font-size:11px;font-weight:500;letter-spacing:.07em;text-transform:uppercase;color:var(--hint);margin-bottom:10px;}
+.thaw-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;}
+.ti-label{font-size:10px;color:var(--hint);margin-bottom:2px;}
+.ti-val{font-size:13px;font-weight:500;}
+
+/* TABS */
+.tab-bar{display:flex;border-bottom:1.5px solid var(--border);}
+.tab{padding:9px 18px;font-size:13px;font-weight:500;cursor:pointer;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1.5px;white-space:nowrap;transition:color .1s;}
+.tab.active{color:var(--accent);border-bottom-color:var(--accent);}
+.tab:hover:not(.active){color:var(--text);}
+.tab-content{display:none;padding-top:16px;}.tab-content.open{display:block;}
+.passage-tbl th{background:var(--green-bg);}
+.daily-tbl th{background:var(--blue-bg);}
+
+/* TREE */
+.tree-wrap{overflow-x:auto;padding:8px 0;}
+.tree{display:flex;flex-direction:column;align-items:center;}
+.tree-level{display:flex;gap:32px;justify-content:center;position:relative;}
+.tree-col{display:flex;flex-direction:column;align-items:center;}
+.v-line{width:2px;height:20px;background:var(--border-strong);}
+.h-bar{height:2px;background:var(--border-strong);}
+.node{border:1.5px solid var(--border-strong);border-radius:8px;padding:10px 14px;min-width:130px;max-width:190px;cursor:pointer;transition:all .12s;font-size:12px;text-align:center;}
+.node:hover{transform:translateY(-2px);box-shadow:0 4px 12px rgba(0,0,0,.08);}
+.node.selected{box-shadow:0 0 0 2.5px var(--accent);}
+.node-name{font-weight:500;font-size:12px;margin-bottom:3px;}
+.node-meta{font-size:10px;color:var(--muted);line-height:1.5;}
+.node-badge{display:inline-block;font-size:9px;font-weight:600;padding:2px 7px;border-radius:20px;margin-top:4px;letter-spacing:.04em;color:#fff;}
+.n-root{background:#E6F1FB;border-color:#8AB6E0;}
+.n-active{background:var(--green-bg);border-color:#7DCAAD;}
+.n-freeze{background:var(--purple-bg);border-color:#B08FD4;}
+.n-diff{background:var(--pink-bg);border-color:#D98AAE;}
+.n-assay{background:var(--amber-bg);border-color:#D4A96A;}
+.n-discard{background:var(--gray-bg);border-color:var(--border);opacity:.6;border-style:dashed;}
+.node-detail-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:16px;margin-top:16px;max-width:480px;margin-left:auto;margin-right:auto;}
+.nd-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;}
+.nd-item .nd-l{font-size:10px;color:var(--hint);}.nd-item .nd-v{font-size:13px;font-weight:500;}
+
+/* FORM */
+.fsec-title{font-size:11px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--hint);margin-bottom:10px;padding-bottom:6px;border-bottom:1px solid var(--border);}
+.form-row{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px;}
+.fg{display:flex;flex-direction:column;gap:4px;}
+.fg.f1{flex:1;min-width:110px;}.fg.f2{flex:2;min-width:160px;}.fg.fw{width:100%;}
+.fg label{font-size:11px;color:var(--muted);font-weight:500;letter-spacing:.04em;}
+.fg input,.fg select,.fg textarea{padding:7px 10px;font-size:13px;border:1px solid var(--border);border-radius:var(--rsm);background:var(--bg);color:var(--text);outline:none;font-family:'DM Sans',sans-serif;transition:border-color .12s;}
+.fg input:focus,.fg select:focus,.fg textarea:focus{border-color:var(--accent);background:var(--surface);}
+.fg input[type=number]{font-family:'DM Mono',monospace;}
+.fg textarea{resize:vertical;min-height:60px;line-height:1.5;}
+
+/* input + add button combo */
+.input-add{display:flex;gap:6px;align-items:center;}
+.input-add input,.input-add select{flex:1;}
+.add-opt-btn{padding:6px 10px;font-size:13px;border:1px solid var(--border);border-radius:var(--rsm);cursor:pointer;background:var(--surface);color:var(--muted);white-space:nowrap;font-family:'DM Sans',sans-serif;}
+.add-opt-btn:hover{border-color:var(--accent);color:var(--accent);}
+
+/* chips for managing options */
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;}
+.chip{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:20px;background:var(--bg);border:1px solid var(--border);font-size:12px;}
+.chip-del{cursor:pointer;color:var(--hint);font-size:14px;line-height:1;}.chip-del:hover{color:var(--red);}
+
+/* type buttons */
+.type-btns{display:flex;flex-wrap:wrap;gap:6px;}
+.type-btn{padding:5px 13px;font-size:12px;border:1.5px solid var(--border);border-radius:20px;cursor:pointer;background:var(--surface);color:var(--muted);transition:all .1s;font-family:'DM Sans',sans-serif;font-weight:500;}
+.type-btn:hover{border-color:var(--border-strong);}
+.type-btn.sel{border-color:var(--accent);background:var(--accent-bg);color:var(--accent-t);}
+
+.form-divider{height:1px;background:var(--border);margin:14px 0;}
+
+/* child dish rows */
+.child-rows{display:flex;flex-direction:column;gap:6px;margin-top:8px;}
+.child-row{display:flex;gap:8px;align-items:center;background:var(--bg);border:1px solid var(--border);border-radius:var(--rsm);padding:8px 10px;}
+.child-row input{flex:1;padding:5px 8px;font-size:12px;border:1px solid var(--border);border-radius:var(--rsm);background:var(--surface);font-family:'DM Sans',sans-serif;outline:none;}
+.child-row input:focus{border-color:var(--accent);}
+.child-label{font-size:11px;color:var(--muted);white-space:nowrap;}
+
+/* MODAL */
+.modal-overlay{position:fixed;inset:0;background:rgba(26,24,21,.4);display:flex;align-items:center;justify-content:center;z-index:500;opacity:0;pointer-events:none;transition:opacity .15s;}
+.modal-overlay.open{opacity:1;pointer-events:all;}
+.modal{background:var(--surface);border-radius:14px;padding:24px;max-width:540px;width:93%;transform:translateY(8px);transition:transform .15s;max-height:92vh;overflow-y:auto;}
+.modal-overlay.open .modal{transform:translateY(0);}
+.modal h3{font-size:16px;font-weight:500;margin-bottom:18px;}
+.modal-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:18px;padding-top:16px;border-top:1px solid var(--border);}
+
+/* manage-options modal */
+.opt-list{display:flex;flex-direction:column;gap:4px;margin-bottom:12px;max-height:260px;overflow-y:auto;}
+.opt-row{display:flex;align-items:center;gap:8px;padding:6px 10px;border:1px solid var(--border);border-radius:var(--rsm);background:var(--bg);}
+.opt-row input{flex:1;border:none;background:transparent;font-size:13px;font-family:'DM Sans',sans-serif;color:var(--text);outline:none;padding:0;}
+.opt-row input:focus{background:var(--surface);padding:2px 6px;border-radius:4px;}
+
+.empty{text-align:center;padding:40px;color:var(--hint);font-size:13px;}
+.empty .ei{font-size:28px;margin-bottom:10px;}
+
+select.fsel{padding:6px 10px;font-size:12px;border:1px solid var(--border);border-radius:var(--rsm);background:var(--surface);color:var(--text);outline:none;font-family:'DM Sans',sans-serif;cursor:pointer;}
+
+::-webkit-scrollbar{width:5px;height:5px;}
+::-webkit-scrollbar-thumb{background:var(--border-strong);border-radius:4px;}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-left">
+    <a href="../index.html">← Lab Tools</a>
+    <h1>細胞培養日誌</h1>
+  </div>
+  <div class="topbar-right">
+    <button class="btn btn-sm btn-secondary" onclick="openSettings()">⚙️ 設定</button>
+    <button class="btn btn-sm btn-secondary" onclick="exportJSON()">📦 備份</button>
+    <label class="btn btn-sm btn-secondary" style="cursor:pointer">📥 還原<input type="file" accept=".json" onchange="importJSON(event)" style="display:none"></label>
+    <button class="btn btn-sm btn-secondary" onclick="exportCSV()">匯出 CSV</button>
+    <button class="btn btn-sm btn-primary" id="btn-add-main" onclick="openAddRecord()">＋ 新增紀錄</button>
+  </div>
+</div>
+
+<!-- MAIN PANEL -->
+<div id="p-main" class="panel active">
+  <div style="padding:24px 28px">
+    <div class="stats-row" id="stats-row"></div>
+    <div style="display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;">
+      <select class="fsel" id="f-type" onchange="renderMain()">
+        <option value="">全部細胞株</option>
+      </select>
+      <select class="fsel" id="f-op" onchange="renderMain()">
+        <option value="">全部作業</option>
+        <option value="thaw">解凍</option><option value="passage">繼代</option>
+        <option value="feed">換液</option><option value="diff">分化</option>
+        <option value="freeze">凍存</option><option value="assay">檢測</option>
+        <option value="obs">觀察</option>
+      </select>
+      <select class="fsel" id="f-range" onchange="renderMain()">
+        <option value="14">最近 14 天</option>
+        <option value="30" selected>最近 30 天</option>
+        <option value="90">最近 90 天</option>
+        <option value="0">全部</option>
+      </select>
+    </div>
+    <div id="main-table-wrap"></div>
+  </div>
+</div>
+
+<!-- CELL PANEL -->
+<div id="p-cell" class="panel">
+  <div style="padding:24px 28px">
+    <div class="breadcrumb">
+      <a onclick="showMain()">培養日誌</a><span>›</span><span id="bc-name"></span>
+    </div>
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+      <div>
+        <div style="font-size:18px;font-weight:500;margin-bottom:4px" id="cell-title"></div>
+        <div id="cell-type-badge"></div>
+      </div>
+      <button class="btn btn-sm btn-primary" onclick="openAddRecord()">＋ 新增紀錄</button>
+    </div>
+    <div class="thaw-card" id="thaw-card"></div>
+    <div class="tab-bar">
+      <div class="tab active" onclick="switchCellTab('passage',this)">培養歷程</div>
+      <div class="tab" onclick="switchCellTab('daily',this)">每日紀錄</div>
+      <div class="tab" onclick="switchCellTab('tree',this)">細胞樹</div>
+    </div>
+    <div class="tab-content open" id="tab-passage"></div>
+    <div class="tab-content" id="tab-daily"></div>
+    <div class="tab-content" id="tab-tree"></div>
+  </div>
+</div>
+
+<!-- ── ADD RECORD MODAL ── -->
+<div class="modal-overlay" id="modal-record">
+  <div class="modal">
+    <h3 id="modal-record-title">新增培養紀錄</h3>
+    <input type="hidden" id="rec-edit-id">
+
+    <div class="form-row">
+      <div class="fg f1"><label>日期</label><input type="date" id="rec-date"></div>
+      <div class="fg f1"><label>時間（可選）</label><input type="time" id="rec-time"></div>
+    </div>
+    <div class="form-row">
+      <div class="fg f2">
+        <label>細胞名稱</label>
+        <div class="input-add">
+          <select id="rec-cell" onchange="toggleNewCellRow()"></select>
+        </div>
+      </div>
+      <div class="fg f1" id="new-cell-type-wrap" style="display:none">
+        <label>細胞株類型</label>
+        <div class="input-add">
+          <select id="rec-cell-type"></select>
+          <button class="add-opt-btn" onclick="quickAddCellType()">＋</button>
+        </div>
+      </div>
+    </div>
+    <div id="new-cell-name-row" style="display:none;margin-bottom:10px">
+      <div class="fg"><label>自訂細胞名稱</label><input type="text" id="rec-cell-name" placeholder="e.g. EXP-iPSC-003-A"></div>
+    </div>
+
+    <div style="margin-bottom:14px">
+      <div class="fsec-title">作業類型</div>
+      <div class="type-btns">
+        <button class="type-btn" data-type="thaw" onclick="selectType(this)">🧊 解凍</button>
+        <button class="type-btn" data-type="passage" onclick="selectType(this)">🔄 繼代</button>
+        <button class="type-btn" data-type="feed" onclick="selectType(this)">💧 換液</button>
+        <button class="type-btn" data-type="diff" onclick="selectType(this)">🔬 分化</button>
+        <button class="type-btn" data-type="freeze" onclick="selectType(this)">❄️ 凍存</button>
+        <button class="type-btn" data-type="assay" onclick="selectType(this)">🧫 檢測</button>
+        <button class="type-btn" data-type="obs" onclick="selectType(this)">👁️ 觀察</button>
+      </div>
+    </div>
+
+    <!-- vessel area reference -->
+    <div id="vessel-area-ref" style="display:none;font-size:11px;color:var(--hint);background:var(--bg);border-radius:var(--rsm);padding:6px 10px;margin-bottom:10px">
+      📐 培養皿面積：T25=25 | T75=75 | T175=175 | 6-well=9.6/well | 12-well=3.8/well | 24-well=1.9/well | 96-well=0.32/well cm²
+    </div>
+    <!-- 解凍 -->
+    <div id="fields-thaw" class="type-fields" style="display:none">
+      <div class="fsec-title">解凍資訊</div>
+      <div class="form-row">
+        <div class="fg f1"><label>代數</label><input type="text" id="f-thaw-passage" placeholder="P13"></div>
+        <div class="fg f1"><label>種植密度 (cells/cm²)</label><input type="number" id="f-thaw-density" placeholder="5000" oninput="calcTotalCells('f-thaw-density','f-thaw-vessel','f-thaw-dish-n','f-thaw-cells');calcMediaVols('thaw')"></div>
+      </div>
+      <div class="form-row">
+        <div class="fg f1"><label>總細胞數（自動計算）</label><input type="number" id="f-thaw-cells" placeholder="自動帶入" style="font-family:'DM Mono',monospace"></div>
+        <div class="fg f1"><label>解凍管數</label><input type="number" id="f-thaw-vials" placeholder="1"></div>
+      </div>
+      <div class="form-row">
+        <div class="fg f1"><label>培養皿</label>
+          <div class="input-add"><select id="f-thaw-vessel" onchange="calcTotalCells('f-thaw-density','f-thaw-vessel','f-thaw-dish-n','f-thaw-cells');updateMediaUI('thaw')"></select><button class="add-opt-btn" onclick="openManageOpts('vessel')">＋</button></div>
+        </div>
+        <div class="fg f1"><label>培養皿數量</label><input type="number" id="f-thaw-dish-n" placeholder="1" min="1" oninput="calcTotalCells('f-thaw-density','f-thaw-vessel','f-thaw-dish-n','f-thaw-cells');calcMediaVols('thaw')"></div>
+      </div>
+      <div class="form-row">
+        <div class="fg f1"><label>培養基</label>
+          <div class="input-add"><input list="dl-media" id="f-thaw-media" placeholder="StemFlex…"><button class="add-opt-btn" onclick="openManageOpts('media')">＋</button></div>
+        </div>
+        <div class="fg f2"><label>來源儲位</label><input type="text" id="f-thaw-src" placeholder="A113 R21-10-12"></div>
+      </div>
+      <div class="form-row">
+        <div class="fg f1"><label id="media-per-unit-label-thaw">每瓶用量 (mL)</label><input type="number" id="f-thaw-vol-per-well" step="0.5" placeholder="15" oninput="calcMediaVols('thaw')"></div>
+        <div class="fg f1" id="media-per-well-row-thaw" style="display:none"><label id="media-per-plate-label-thaw">每片用量 (mL)（自動）</label><input type="number" id="f-thaw-vol-per-plate" step="0.5" placeholder="自動帶入" style="font-family:'DM Mono',monospace" readonly></div>
+        <div class="fg f1"><label>總用量 (mL)（自動）</label><input type="number" id="f-thaw-vol" step="0.5" placeholder="自動帶入" style="font-family:'DM Mono',monospace"></div>
+      </div>
+    </div>
+
+    <!-- 繼代 -->
+    <div id="fields-passage" class="type-fields" style="display:none">
+      <div class="fsec-title">繼代資訊</div>
+      <div class="form-row">
+        <div class="fg f1"><label>繼代後代數</label><input type="text" id="f-p-passage" placeholder="P14"></div>
+        <div class="fg f1"><label>種植密度 (cells/cm²)</label><input type="number" id="f-p-density" placeholder="5000" oninput="calcTotalCells('f-p-density','f-p-vessel','f-p-dish-n','f-p-cells');calcMediaVols('p')"></div>
+      </div>
+      <div class="form-row">
+        <div class="fg f1"><label>總細胞數（自動計算）</label><input type="number" id="f-p-cells" placeholder="自動帶入" style="font-family:'DM Mono',monospace"></div>
+      </div>
+      <div class="form-row">
+        <div class="fg f1"><label>培養皿</label>
+          <div class="input-add"><select id="f-p-vessel" onchange="calcTotalCells('f-p-density','f-p-vessel','f-p-dish-n','f-p-cells');updateMediaUI('p')"></select><button class="add-opt-btn" onclick="openManageOpts('vessel')">＋</button></div>
+        </div>
+        <div class="fg f1"><label>培養皿數量</label><input type="number" id="f-p-dish-n" placeholder="1" min="1" oninput="calcTotalCells('f-p-density','f-p-vessel','f-p-dish-n','f-p-cells');calcMediaVols('p')"></div>
+      </div>
+      <div class="form-row">
+        <div class="fg f1"><label>培養基</label>
+          <div class="input-add"><input list="dl-media" id="f-p-media" placeholder="StemFlex…"><button class="add-opt-btn" onclick="openManageOpts('media')">＋</button></div>
+        </div>
+        <div class="fg f1"><label id="media-per-unit-label-p">每瓶用量 (mL)</label><input type="number" id="f-p-vol-per-well" step="0.5" placeholder="15" oninput="calcMediaVols('p')"></div>
+        <div class="fg f1" id="media-per-well-row-p" style="display:none"><label id="media-per-plate-label-p">每片用量 (mL)（自動）</label><input type="number" id="f-p-vol-per-plate" step="0.5" placeholder="自動帶入" style="font-family:'DM Mono',monospace" readonly></div>
+      </div>
+      <div class="form-row">
+        <div class="fg f1"><label>總用量 (mL)（自動）</label><input type="number" id="f-p-vol" step="0.5" placeholder="自動帶入" style="font-family:'DM Mono',monospace"></div>
+      </div>
+      <!-- child dishes -->
+      <div style="margin-top:10px">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+          <span style="font-size:11px;color:var(--muted);font-weight:500">子盤（繼代後分出的新盤，可留空）</span>
+          <button class="btn-icon" onclick="addChildRow()">＋ 新增子盤</button>
+        </div>
+        <div class="child-rows" id="child-rows"></div>
+        <div style="font-size:11px;color:var(--hint);margin-top:4px">填入子盤名稱後，細胞樹會自動分支追蹤</div>
+      </div>
+    </div>
+
+    <!-- 換液 -->
+    <div id="fields-feed" class="type-fields" style="display:none">
+      <div class="fsec-title">換液資訊</div>
+      <div class="form-row">
+        <div class="fg f1"><label>培養基</label>
+          <div class="input-add"><input list="dl-media" id="f-feed-media" placeholder="StemFlex…"><button class="add-opt-btn" onclick="openManageOpts('media')">＋</button></div>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="fg f1"><label id="media-per-unit-label-feed">每 well / 瓶用量 (mL)</label><input type="number" id="f-feed-vol-per-well" step="0.5" placeholder="2" oninput="calcMediaVols('feed')"></div>
+        <div class="fg f1"><label>培養皿</label>
+          <div class="input-add"><select id="f-feed-vessel" onchange="updateMediaUI('feed')"></select><button class="add-opt-btn" onclick="openManageOpts('vessel')">＋</button></div>
+        </div>
+        <div class="fg f1"><label>盤 / 片數量</label><input type="number" id="f-feed-n" step="1" placeholder="1" min="1" oninput="calcMediaVols('feed')"></div>
+      </div>
+      <div class="form-row">
+        <div class="fg f1" id="media-per-well-row-feed" style="display:none"><label id="media-per-plate-label-feed">每片用量 (mL)（自動）</label><input type="number" id="f-feed-vol-per-plate" step="0.5" placeholder="自動帶入" style="font-family:'DM Mono',monospace" readonly></div>
+        <div class="fg f1"><label>總用量 (mL)（自動）</label><input type="number" id="f-feed-vol" step="0.5" placeholder="自動帶入" style="font-family:'DM Mono',monospace"></div>
+      </div>
+    </div>
+
+    <!-- 分化 -->
+    <div id="fields-diff" class="type-fields" style="display:none">
+      <div class="fsec-title">分化資訊</div>
+      <div class="form-row">
+        <div class="fg f1"><label>分化目標</label>
+          <div class="input-add"><select id="f-diff-target"></select><button class="add-opt-btn" onclick="quickAddCellType()">＋</button></div>
+        </div>
+        <div class="fg f1"><label>Day 0 種植密度 (cells/cm²)</label><input type="number" id="f-diff-density" placeholder="20000" oninput="calcTotalCells('f-diff-density','f-diff-vessel','f-diff-dish-n','f-diff-cells')"></div>
+      </div>
+      <div class="form-row">
+        <div class="fg f1"><label>培養皿</label>
+          <div class="input-add"><select id="f-diff-vessel" onchange="calcTotalCells('f-diff-density','f-diff-vessel','f-diff-dish-n','f-diff-cells')"></select><button class="add-opt-btn" onclick="openManageOpts('vessel')">＋</button></div>
+        </div>
+        <div class="fg f1"><label>培養皿數量</label><input type="number" id="f-diff-dish-n" placeholder="1" min="1" oninput="calcTotalCells('f-diff-density','f-diff-vessel','f-diff-dish-n','f-diff-cells')"></div>
+      </div>
+      <div class="form-row">
+        <div class="fg f1"><label>總細胞數（自動計算）</label><input type="number" id="f-diff-cells" placeholder="自動帶入" style="font-family:'DM Mono',monospace"></div>
+      </div>
+      <div class="form-row">
+        <div class="fg fw"><label>分化培養基 / 試劑</label>
+          <div class="input-add"><input list="dl-media" id="f-diff-media" placeholder="e.g. BA1 cocktail"><button class="add-opt-btn" onclick="openManageOpts('media')">＋</button></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 凍存 -->
+    <div id="fields-freeze" class="type-fields" style="display:none">
+      <div class="fsec-title">凍存資訊</div>
+      <div class="form-row">
+        <div class="fg f1"><label>代數</label><input type="text" id="f-freeze-passage" placeholder="P14"></div>
+        <div class="fg f1"><label>凍存管數</label><input type="number" id="f-freeze-vials" placeholder="3" min="1"></div>
+      </div>
+      <div class="form-row">
+        <div class="fg f1"><label>每管細胞數</label><input type="number" id="f-freeze-cells-per" placeholder="1000000"></div>
+        <div class="fg f2"><label>目標儲位</label><input type="text" id="f-freeze-dest" placeholder="A113 R21-10-15"></div>
+      </div>
+      <div class="form-row">
+        <div class="fg f1"><label>凍存液</label>
+          <div class="input-add"><select id="f-freeze-cryo"></select><button class="add-opt-btn" onclick="openManageOpts('cryo')">＋</button></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 檢測 -->
+    <div id="fields-assay" class="type-fields" style="display:none">
+      <div class="fsec-title">檢測資訊</div>
+      <div class="form-row">
+        <div class="fg fw"><label>檢測項目</label>
+          <div class="input-add"><input list="dl-assay" id="f-assay-type" placeholder="IF, qPCR, Oil Red O…"><button class="add-opt-btn" onclick="openManageOpts('assay')">＋</button></div>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="fg f1"><label>取樣方式</label>
+          <div class="input-add"><select id="f-assay-sample"></select><button class="add-opt-btn" onclick="openManageOpts('assaySample')">＋</button></div>
+        </div>
+        <div class="fg f1"><label>此盤是否終止</label>
+          <select id="f-assay-end"><option value="">否（保留）</option><option value="yes">是（終止）</option></select>
+        </div>
+      </div>
+    </div>
+
+    <!-- 觀察 -->
+    <div id="fields-obs" class="type-fields" style="display:none"></div>
+
+    <div class="form-divider"></div>
+    <div class="form-row">
+      <div class="fg fw"><label>備注 / 觀察</label>
+        <textarea id="rec-notes" placeholder="形態觀察、異常情況…"></textarea>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="fg fw"><label>⚠️ 異常事件（顯示紅色標記）</label>
+        <input type="text" id="rec-alert" placeholder="如有異常請描述">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="fg fw"><label>🔔 設定隔天提醒</label>
+        <input type="text" id="rec-reminder" placeholder="e.g. 明天換 BA2 培養基">
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal('modal-record')">取消</button>
+      <button class="btn btn-primary" onclick="saveRecord()">儲存</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── MANAGE OPTIONS MODAL ── -->
+<div class="modal-overlay" id="modal-opts">
+  <div class="modal" style="max-width:400px">
+    <h3 id="modal-opts-title">管理選項</h3>
+    <div class="opt-list" id="opt-list"></div>
+    <div style="display:flex;gap:8px">
+      <input type="text" id="opt-new-val" placeholder="新增選項…" style="flex:1;padding:7px 10px;font-size:13px;border:1px solid var(--border);border-radius:var(--rsm);background:var(--bg);outline:none;font-family:'DM Sans',sans-serif">
+      <button class="btn btn-primary btn-sm" onclick="addOptItem()">新增</button>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal('modal-opts')">關閉</button>
+      <button class="btn btn-primary" onclick="saveOpts()">儲存</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── SETTINGS MODAL ── -->
+<div class="modal-overlay" id="modal-settings">
+  <div class="modal" style="max-width:440px">
+    <h3>⚙️ 設定</h3>
+    <div class="fsec-title" style="margin-bottom:8px">細胞株類型</div>
+    <div class="opt-list" id="settings-celltypes"></div>
+    <div style="display:flex;gap:8px;margin-bottom:20px">
+      <input type="text" id="settings-ct-new" placeholder="新增細胞株類型…" style="flex:1;padding:7px 10px;font-size:13px;border:1px solid var(--border);border-radius:var(--rsm);background:var(--bg);outline:none;font-family:'DM Sans',sans-serif">
+      <button class="btn btn-primary btn-sm" onclick="addCellTypeFromSettings()">新增</button>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal('modal-settings')">關閉</button>
+    </div>
+  </div>
+</div>
+
+<!-- DELETE CONFIRM -->
+<div class="modal-overlay" id="modal-confirm">
+  <div class="modal" style="max-width:360px">
+    <h3>確認刪除</h3>
+    <p style="font-size:13px;color:var(--muted)">此操作無法復原。</p>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal('modal-confirm')">取消</button>
+      <button class="btn btn-danger" id="confirm-del-btn">刪除</button>
+    </div>
+  </div>
+</div>
+
+<!-- datalists -->
+<datalist id="dl-media"></datalist>
+<datalist id="dl-assay"></datalist>
+
+<script>
+// ── DATA ─────────────────────────────────────────────────────────────────
+const DEFAULT_OPTS = {
+  cellTypes: ['iPSC','iPSC-Beige','iPSC-Brown','iPSC-MSC'],
+  vessel: ['T25','T75','T175','6-well','12-well','24-well','96-well'],
+  media: ['StemFlex','mTeSR1','DMEM/F12','RPMI 1640','IMDM','其他'],
+  cryo: ['CryoStor CS10','DMSO 10%','其他'],
+  assay: ['IF','qPCR','Oil Red O','Western Blot','Flow Cytometry','ELISA','其他'],
+  assaySample: ['固定染色','抽 RNA','蛋白萃取','活細胞','其他'],
+};
+
+let opts    = JSON.parse(localStorage.getItem('clog_opts') || 'null') || JSON.parse(JSON.stringify(DEFAULT_OPTS));
+let cells   = JSON.parse(localStorage.getItem('clog2_cells')   || '[]');
+let records = JSON.parse(localStorage.getItem('clog2_records') || '[]');
+
+function save() {
+  localStorage.setItem('clog_opts',         JSON.stringify(opts));
+  localStorage.setItem('clog2_cells',       JSON.stringify(cells));
+  localStorage.setItem('clog2_records',     JSON.stringify(records));
+}
+function genId()  { return Date.now().toString(36)+Math.random().toString(36).slice(2,5); }
+function escH(s)  { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function today()  { return new Date().toISOString().slice(0,10); }
+
+
+// ── VESSEL AREA MAP (cm²) ─────────────────────────────────────────────────
+const VESSEL_AREA = {
+  'T25': 25, 'T75': 75, 'T175': 175,
+  '6-well': 9.6, '12-well': 3.8, '24-well': 1.9, '96-well': 0.32,
+};
+
+function getVesselArea(vesselName) {
+  if(!vesselName) return null;
+  // exact match first
+  if(VESSEL_AREA[vesselName] !== undefined) return VESSEL_AREA[vesselName];
+  // partial match
+  for(const k of Object.keys(VESSEL_AREA)) {
+    if(vesselName.toLowerCase().includes(k.toLowerCase())) return VESSEL_AREA[k];
+  }
+  return null;
+}
+
+// ── VESSEL WELLS MAP ─────────────────────────────────────────────────────
+const VESSEL_WELLS = {
+  'T25': null, 'T75': null, 'T175': null,  // flask, no well concept
+  '6-well': 6, '12-well': 12, '24-well': 24, '96-well': 96,
+};
+
+function getVesselWells(vesselName) {
+  if(!vesselName) return null;
+  if(VESSEL_WELLS[vesselName] !== undefined) return VESSEL_WELLS[vesselName];
+  for(const k of Object.keys(VESSEL_WELLS)) {
+    if(vesselName.toLowerCase().includes(k.toLowerCase())) return VESSEL_WELLS[k];
+  }
+  return null; // unknown = treat as flask
+}
+
+function updateMediaUI(prefix) {
+  // prefix: 'thaw', 'p', 'feed'
+  const vesselId = prefix==='feed' ? null : `f-${prefix}-vessel`;
+  const vesselName = vesselId ? document.getElementById(vesselId)?.value : null;
+  const wells = vesselName ? getVesselWells(vesselName) : null;
+  const isWellPlate = wells !== null && wells > 1;
+
+  const perWellRow = document.getElementById(`media-per-well-row-${prefix}`);
+  const perUnitLabel = document.getElementById(`media-per-unit-label-${prefix}`);
+  const perPlateLabelEl = document.getElementById(`media-per-plate-label-${prefix}`);
+
+  if(perWellRow) perWellRow.style.display = isWellPlate ? 'flex' : 'none';
+  if(perUnitLabel) perUnitLabel.textContent = isWellPlate ? `每 well 用量 (mL)` : `每瓶用量 (mL)`;
+  if(perPlateLabelEl) perPlateLabelEl.textContent = isWellPlate ? `每片用量 (mL)（自動）` : `每瓶用量`;
+
+  calcMediaVols(prefix);
+}
+
+function calcMediaVols(prefix) {
+  const vesselId = prefix==='feed' ? null : `f-${prefix}-vessel`;
+  const vesselName = vesselId ? document.getElementById(vesselId)?.value : null;
+  const wells = vesselName ? getVesselWells(vesselName) : null;
+  const isWellPlate = wells !== null && wells > 1;
+
+  const perWellEl = document.getElementById(`f-${prefix}-vol-per-well`);
+  const perPlateEl = document.getElementById(`f-${prefix}-vol-per-plate`);
+  const totalEl = document.getElementById(`f-${prefix}-vol`);
+  const nEl = document.getElementById(prefix==='feed' ? 'f-feed-n' : `f-${prefix}-dish-n`);
+
+  const perWell = parseFloat(perWellEl?.value);
+  const n = parseFloat(nEl?.value) || 1;
+
+  if(!perWell) return;
+
+  if(isWellPlate) {
+    const perPlate = +(perWell * wells).toFixed(2);
+    if(perPlateEl) { perPlateEl.value = perPlate; perPlateEl.style.background='#EEF6FF'; }
+    if(totalEl)    { totalEl.value = +(perPlate * n).toFixed(1); totalEl.style.background='#EEF6FF'; }
+  } else {
+    // flask: perWell field IS the per-bottle amount
+    if(perPlateEl) { perPlateEl.value = ''; perPlateEl.style.background=''; }
+    if(totalEl)    { totalEl.value = +(perWell * n).toFixed(1); totalEl.style.background='#EEF6FF'; }
+  }
+}
+function calcTotalCells(densityId, vesselId, dishNId, cellsId) {
+  const density = parseFloat(document.getElementById(densityId)?.value);
+  const vesselName = document.getElementById(vesselId)?.value;
+  const dishN = parseFloat(document.getElementById(dishNId)?.value) || 1;
+  const cellsEl = document.getElementById(cellsId);
+  if(!cellsEl) return;
+  if(density && vesselName) {
+    const area = getVesselArea(vesselName);
+    if(area) {
+      const total = Math.round(density * area * dishN);
+      cellsEl.value = total;
+      cellsEl.style.background = '#EEF6FF';
+      cellsEl.title = `${density.toLocaleString()} × ${area} cm² × ${dishN} 盤 = ${total.toLocaleString()}`;
+    }
+  }
+}
+
+// ── OPTION SELECTS ───────────────────────────────────────────────────────
+const CT_COLORS = ['#E6F1FB','#FBF0EA','#F0EAFB','#E1F5EE','#FAEEDA','#FBEAF0','#F1EFE8'];
+const CT_TEXT   = ['#0C447C','#7a3a10','#4a2580','#085041','#854F0B','#993556','#5F5E5A'];
+
+function ctStyle(type) {
+  const idx = opts.cellTypes.indexOf(type) % CT_COLORS.length;
+  return `background:${CT_COLORS[Math.max(0,idx)]};color:${CT_TEXT[Math.max(0,idx)]}`;
+}
+function ctBadge(type) {
+  return `<span class="ct" style="${ctStyle(type)}">${escH(type)}</span>`;
+}
+
+function rebuildSelects() {
+  // cell types filter
+  const ftEl = document.getElementById('f-type');
+  const ftVal = ftEl.value;
+  ftEl.innerHTML = '<option value="">全部細胞株</option>' +
+    opts.cellTypes.map(t=>`<option value="${escH(t)}" ${t===ftVal?'selected':''}>${escH(t)}</option>`).join('');
+
+  // new-cell type select
+  ['rec-cell-type','f-diff-target'].forEach(id=>{
+    const el=document.getElementById(id); if(!el) return;
+    const v=el.value;
+    el.innerHTML=opts.cellTypes.map(t=>`<option value="${escH(t)}" ${t===v?'selected':''}>${escH(t)}</option>`).join('');
+  });
+
+  // vessel
+  ['f-thaw-vessel','f-p-vessel','f-diff-vessel'].forEach(id=>{
+    const el=document.getElementById(id); if(!el) return;
+    const v=el.value;
+    el.innerHTML=opts.vessel.map(t=>`<option ${t===v?'selected':''}>${escH(t)}</option>`).join('');
+    if(v) el.value=v;
+  });
+
+  // cryo
+  const cryoEl=document.getElementById('f-freeze-cryo');
+  if(cryoEl){ const v=cryoEl.value; cryoEl.innerHTML=opts.cryo.map(t=>`<option ${t===v?'selected':''}>${escH(t)}</option>`).join(''); }
+
+  // feed vessel
+  const feedVEl=document.getElementById('f-feed-vessel');
+  if(feedVEl){ const v=feedVEl.value; feedVEl.innerHTML=opts.vessel.map(t=>`<option ${t===v?'selected':''}>${escH(t)}</option>`).join(''); }
+
+  // assay sample
+  const sEl=document.getElementById('f-assay-sample');
+  if(sEl){ const v=sEl.value; sEl.innerHTML=opts.assaySample.map(t=>`<option ${t===v?'selected':''}>${escH(t)}</option>`).join(''); }
+
+  // datalists
+  document.getElementById('dl-media').innerHTML = opts.media.map(t=>`<option value="${escH(t)}">`).join('');
+  document.getElementById('dl-assay').innerHTML = opts.assay.map(t=>`<option value="${escH(t)}">`).join('');
+}
+
+// ── MANAGE OPTIONS MODAL ─────────────────────────────────────────────────
+let _currentOptKey = '';
+let _tempOpts = [];
+
+function openManageOpts(key) {
+  _currentOptKey = key;
+  _tempOpts = [...opts[key]];
+  const titles = {vessel:'培養皿',media:'培養基',cryo:'凍存液',assay:'檢測項目',assaySample:'取樣方式'};
+  document.getElementById('modal-opts-title').textContent = '管理：' + (titles[key]||key);
+  document.getElementById('opt-new-val').value = '';
+  renderOptList();
+  openModal('modal-opts');
+}
+
+function renderOptList() {
+  document.getElementById('opt-list').innerHTML = _tempOpts.map((v,i)=>`
+    <div class="opt-row">
+      <input type="text" value="${escH(v)}" onchange="_tempOpts[${i}]=this.value">
+      <button class="btn-icon" onclick="_tempOpts.splice(${i},1);renderOptList()" title="刪除">✕</button>
+    </div>`).join('');
+}
+
+function addOptItem() {
+  const v = document.getElementById('opt-new-val').value.trim();
+  if(!v) return;
+  if(_tempOpts.includes(v)){ alert('已存在'); return; }
+  _tempOpts.push(v);
+  document.getElementById('opt-new-val').value='';
+  renderOptList();
+}
+
+function saveOpts() {
+  opts[_currentOptKey] = _tempOpts.filter(v=>v.trim());
+  save(); rebuildSelects(); closeModal('modal-opts');
+}
+
+// ── SETTINGS (cell types) ────────────────────────────────────────────────
+function openSettings() {
+  renderSettingsCellTypes();
+  openModal('modal-settings');
+}
+
+function renderSettingsCellTypes() {
+  document.getElementById('settings-celltypes').innerHTML = opts.cellTypes.map((t,i)=>`
+    <div class="opt-row">
+      <span class="ct" style="${ctStyle(t)};margin-right:8px">${escH(t)}</span>
+      <input type="text" value="${escH(t)}" onchange="opts.cellTypes[${i}]=this.value;save();rebuildSelects();renderSettingsCellTypes()">
+      <button class="btn-icon" onclick="deleteCellType(${i})" title="刪除">✕</button>
+    </div>`).join('');
+}
+
+function addCellTypeFromSettings() {
+  const v=document.getElementById('settings-ct-new').value.trim();
+  if(!v) return;
+  if(opts.cellTypes.includes(v)){ alert('已存在'); return; }
+  opts.cellTypes.push(v);
+  document.getElementById('settings-ct-new').value='';
+  save(); rebuildSelects(); renderSettingsCellTypes();
+}
+
+function deleteCellType(i) {
+  if(!confirm('確定刪除此細胞株類型？')) return;
+  opts.cellTypes.splice(i,1);
+  save(); rebuildSelects(); renderSettingsCellTypes();
+}
+
+function quickAddCellType() {
+  const v=prompt('新增細胞株類型：');
+  if(!v||!v.trim()) return;
+  if(opts.cellTypes.includes(v.trim())){ alert('已存在'); return; }
+  opts.cellTypes.push(v.trim());
+  save(); rebuildSelects();
+}
+
+// ── NAV ──────────────────────────────────────────────────────────────────
+let currentCellId=null;
+
+function showMain() {
+  currentCellId=null;
+  document.getElementById('p-main').classList.add('active');
+  document.getElementById('p-cell').classList.remove('active');
+  document.getElementById('btn-add-main').textContent='＋ 新增紀錄';
+  renderMain();
+}
+
+function showCell(cellId) {
+  currentCellId=cellId;
+  document.getElementById('p-main').classList.remove('active');
+  document.getElementById('p-cell').classList.add('active');
+  renderCellPanel(cellId);
+  const c=getCellById(cellId);
+  if(c) document.getElementById('btn-add-main').textContent=`＋ ${c.name} 新增紀錄`;
+}
+
+function switchCellTab(name,btn) {
+  document.querySelectorAll('.tab-bar .tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('open'));
+  if(btn) btn.classList.add('active');
+  document.getElementById('tab-'+name).classList.add('open');
+  if(name==='tree') renderTree(currentCellId);
+}
+
+// ── HELPERS ───────────────────────────────────────────────────────────────
+function getCellById(id) { return cells.find(c=>c.id===id); }
+function getCellRecords(cellId) {
+  return records.filter(r=>r.cellId===cellId)
+    .sort((a,b)=>a.date.localeCompare(b.date)||(a.time||'').localeCompare(b.time||''));
+}
+function daysSince(d) { return d?Math.floor((new Date()-new Date(d+'T00:00:00'))/86400000):null; }
+function getLatestTP(cellId) {
+  const r=getCellRecords(cellId).filter(r=>r.op==='thaw'||r.op==='passage');
+  return r.length?r[r.length-1]:null;
+}
+
+const OP_LABELS={thaw:'解凍',passage:'繼代',feed:'換液',diff:'分化',freeze:'凍存',assay:'檢測',obs:'觀察'};
+const OP_TAG_CLS={thaw:'t-thaw',passage:'t-passage',feed:'t-feed',diff:'t-diff',freeze:'t-freeze',assay:'t-assay',obs:'t-obs'};
+const OP_EMOJI={thaw:'🧊',passage:'🔄',feed:'💧',diff:'🔬',freeze:'❄️',assay:'🧫',obs:'👁️'};
+const NODE_CLS={thaw:'n-root',passage:'n-active',freeze:'n-freeze',diff:'n-diff',assay:'n-assay'};
+const NODE_BG={thaw:'#0C447C',passage:'#085041',freeze:'#4a2580',diff:'#993556',assay:'#854F0B'};
+
+function opTag(op){ return `<span class="tag ${OP_TAG_CLS[op]||''}">${OP_EMOJI[op]||''} ${OP_LABELS[op]||op}</span>`; }
+
+// ── MAIN PANEL ────────────────────────────────────────────────────────────
+function renderMain() {
+  const fType=document.getElementById('f-type').value;
+  const fOp=document.getElementById('f-op').value;
+  const fRange=parseInt(document.getElementById('f-range').value)||0;
+  const cutoff=fRange?new Date(Date.now()-fRange*86400000).toISOString().slice(0,10):'';
+
+  let recs=[...records];
+  if(fType) recs=recs.filter(r=>{ const c=getCellById(r.cellId); return c&&c.type===fType; });
+  if(fOp)   recs=recs.filter(r=>r.op===fOp);
+  if(cutoff) recs=recs.filter(r=>r.date>=cutoff);
+  recs.sort((a,b)=>b.date.localeCompare(a.date)||(b.time||'').localeCompare(a.time||''));
+
+  const activeCells=cells.filter(c=>c.status!=='terminated').length;
+  const thisWeek=records.filter(r=>{ const d=daysSince(r.date); return d!==null&&d<7; }).length;
+  const alerts=records.filter(r=>r.alert).length;
+  document.getElementById('stats-row').innerHTML=`
+    <div class="stat s-accent"><div class="sl">活躍細胞株</div><div class="sv">${activeCells}</div></div>
+    <div class="stat"><div class="sl">總記錄數</div><div class="sv">${records.length}</div></div>
+    <div class="stat"><div class="sl">本週記錄</div><div class="sv">${thisWeek}</div></div>
+    <div class="stat"><div class="sl">異常事件</div><div class="sv" style="${alerts?'color:var(--red)':''}">${alerts}</div></div>`;
+
+  const wrap=document.getElementById('main-table-wrap');
+  if(!recs.length){ wrap.innerHTML=`<div class="empty"><div class="ei">📋</div><p>${!records.length?'尚無記錄，點右上角「＋ 新增紀錄」開始':'沒有符合條件的記錄'}</p></div>`; return; }
+
+  let html=`<table class="data-table"><thead><tr>
+    <th>日期</th><th>細胞株</th><th>細胞名稱</th><th>代數</th>
+    <th>種植密度</th><th>繼代後天數</th><th>培養皿</th><th>作業</th><th>備注</th>
+  </tr></thead><tbody>`;
+
+  let lastDate='';
+  recs.forEach(r=>{
+    const c=getCellById(r.cellId); if(!c) return;
+    const isFirst=r.date!==lastDate; if(isFirst) lastDate=r.date;
+    const cr=getCellRecords(r.cellId).filter(x=>x.date<=r.date);
+    const ltp=[...cr].reverse().find(x=>x.op==='thaw'||x.op==='passage');
+    const density=(r.op==='thaw'||r.op==='passage')?r.density:ltp?.density;
+    const vessel=(r.op==='thaw'||r.op==='passage')?r.vessel:ltp?.vessel;
+    const passage=r.passageLabel||ltp?.passageLabel||'';
+    const prevTP=[...getCellRecords(r.cellId)].reverse().find(x=>(x.op==='thaw'||x.op==='passage')&&x.date<=r.date);
+    const daysTP=prevTP?Math.floor((new Date(r.date+'T00:00:00')-new Date(prevTP.date+'T00:00:00'))/86400000):null;
+
+    // check tomorrow reminder
+    const tomorrow=new Date(new Date(r.date+'T00:00:00').getTime()+86400000).toISOString().slice(0,10);
+    const hasReminder=r.reminder;
+
+    html+=`<tr class="${isFirst?'day-first':''}">
+      <td class="date-cell">${isFirst?r.date:''}</td>
+      <td>${ctBadge(c.type)}</td>
+      <td><a class="cell-link" onclick="showCell('${c.id}')">${escH(c.name)}</a>${r.alert?` <span class="tag t-alert" style="font-size:9px">⚠️</span>`:''}</td>
+      <td class="mono">${escH(passage)}</td>
+      <td class="mono">${density?Number(density).toLocaleString():'—'}</td>
+      <td class="mono">${daysTP!==null?'D'+daysTP:'—'}</td>
+      <td>${escH(vessel||'—')}</td>
+      <td>${opTag(r.op)}</td>
+      <td style="max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-size:12px">
+        ${hasReminder?`<span title="${escH(r.reminder)}" style="color:#c87400;margin-right:3px">🔔</span>`:''}${escH(r.notes||'')}
+      </td>
+    </tr>`;
+  });
+  wrap.innerHTML=html+'</tbody></table>';
+}
+
+// ── CELL PANEL ─────────────────────────────────────────────────────────────
+function renderCellPanel(cellId) {
+  const c=getCellById(cellId); if(!c) return;
+  document.getElementById('bc-name').textContent=c.name;
+  document.getElementById('cell-title').textContent=c.name;
+  document.getElementById('cell-type-badge').innerHTML=ctBadge(c.type);
+
+  const thawRec=getCellRecords(cellId).find(r=>r.op==='thaw');
+  const latestTP=getLatestTP(cellId);
+  const dSince=thawRec?daysSince(thawRec.date):null;
+
+  document.getElementById('thaw-card').innerHTML=thawRec?`
+    <div class="thaw-card-title">解凍資訊</div>
+    <div class="thaw-grid">
+      <div><div class="ti-label">解凍日期</div><div class="ti-val mono">${thawRec.date}</div></div>
+      <div><div class="ti-label">來源儲位</div><div class="ti-val">${escH(thawRec.srcLocation||'—')}</div></div>
+      <div><div class="ti-label">起始代數</div><div class="ti-val mono">${escH(thawRec.passageLabel||'—')}</div></div>
+      <div><div class="ti-label">種植密度</div><div class="ti-val mono">${thawRec.density?Number(thawRec.density).toLocaleString()+' cells/cm²':'—'}</div></div>
+      <div><div class="ti-label">培養皿</div><div class="ti-val">${escH(thawRec.vessel||'—')}</div></div>
+      <div><div class="ti-label">培養基</div><div class="ti-val">${escH(thawRec.media||'—')}</div></div>
+      <div><div class="ti-label">解凍後天數</div><div class="ti-val mono" style="color:var(--accent)">${dSince!==null?'D'+dSince:'—'}</div></div>
+      <div><div class="ti-label">目前代數</div><div class="ti-val mono">${escH(latestTP?.passageLabel||thawRec.passageLabel||'—')}</div></div>
+    </div>`:`<div class="thaw-card-title">尚無解凍紀錄</div>`;
+
+  document.querySelectorAll('#p-cell .tab-bar .tab').forEach((t,i)=>t.classList.toggle('active',i===0));
+  document.querySelectorAll('.tab-content').forEach((t,i)=>t.classList.toggle('open',i===0));
+  renderPassageTab(cellId);
+  renderDailyTab(cellId);
+}
+
+function renderPassageTab(cellId) {
+  const recs=getCellRecords(cellId).filter(r=>['thaw','passage','diff','freeze','assay'].includes(r.op));
+  const el=document.getElementById('tab-passage');
+  if(!recs.length){ el.innerHTML=`<div class="empty"><div class="ei">📈</div><p>尚無培養事件</p></div>`; return; }
+  let html=`<table class="data-table passage-tbl"><thead><tr>
+    <th>事件</th><th>日期</th><th>代數</th><th>種植密度</th><th>總細胞數</th><th>培養皿</th><th>培養天數</th><th>培養基</th><th>備注</th>
+  </tr></thead><tbody>`;
+  recs.forEach((r,i)=>{
+    const prev=recs[i-1];
+    const days=prev?Math.floor((new Date(r.date+'T00:00:00')-new Date(prev.date+'T00:00:00'))/86400000):null;
+    html+=`<tr>
+      <td>${opTag(r.op)}</td><td class="mono">${r.date}</td>
+      <td class="mono">${escH(r.passageLabel||'')}</td>
+      <td class="mono">${r.density?Number(r.density).toLocaleString():''}</td>
+      <td class="mono">${r.cellCount?Number(r.cellCount).toLocaleString():''}</td>
+      <td>${escH(r.vessel||'')}</td>
+      <td class="mono">${days!==null?days+' 天':'—'}</td>
+      <td>${escH(r.media||'')}</td>
+      <td style="font-size:11px;color:var(--muted);max-width:140px">${escH(r.notes||'')}</td>
+    </tr>`;
+  });
+  el.innerHTML=html+'</tbody></table>';
+}
+
+function renderDailyTab(cellId) {
+  const recs=[...getCellRecords(cellId)].sort((a,b)=>b.date.localeCompare(a.date));
+  const el=document.getElementById('tab-daily');
+  if(!recs.length){ el.innerHTML=`<div class="empty"><div class="ei">📋</div><p>尚無記錄</p></div>`; return; }
+  let html=`<table class="data-table daily-tbl"><thead><tr>
+    <th>日期</th><th>作業</th><th>關鍵數據</th><th>備注</th><th>標記</th><th></th>
+  </tr></thead><tbody>`;
+  let lastDate='';
+  recs.forEach(r=>{
+    const isFirst=r.date!==lastDate; if(isFirst) lastDate=r.date;
+    const kd=[];
+    if(r.passageLabel) kd.push(r.passageLabel);
+    if(r.density) kd.push(Number(r.density).toLocaleString()+'/cm²');
+    if(r.cellCount) kd.push(Number(r.cellCount).toLocaleString()+' cells');
+    if(r.vessel) kd.push(r.vessel+(r.dishCount>1?' ×'+r.dishCount:''));
+    if(r.mediaVolPerWell && r.mediaVolPerPlate && r.mediaVol) kd.push(r.mediaVolPerWell+' mL/well → '+r.mediaVolPerPlate+' mL/盤 × '+(r.feedN||r.dishCount||1)+' = '+r.mediaVol+' mL');
+    else if(r.mediaVolPerWell && r.mediaVol) kd.push(r.mediaVolPerWell+' mL/瓶 × '+(r.feedN||r.dishCount||1)+' = '+r.mediaVol+' mL');
+    else if(r.mediaVol) kd.push(r.mediaVol+' mL');
+    if(r.diffTarget) kd.push('→'+r.diffTarget);
+    if(r.cryo_vials) kd.push(r.cryo_vials+'管');
+    if(r.assayType) kd.push(r.assayType);
+    // child dishes
+    const children=cells.filter(c=>c.parentId===r.cellId&&c.createdByRecId===r.id);
+    if(children.length) kd.push('子盤: '+children.map(c=>c.name).join(', '));
+    html+=`<tr class="${isFirst?'day-first':''}">
+      <td class="date-cell">${isFirst?r.date:''}</td>
+      <td>${opTag(r.op)}</td>
+      <td class="mono" style="font-size:11px;color:var(--muted)">${kd.join(' · ')||'—'}</td>
+      <td style="font-size:12px;color:var(--muted);max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escH(r.notes||'')}</td>
+      <td>
+        ${r.alert?`<span class="tag t-alert" title="${escH(r.alert)}">⚠️</span>`:''}
+        ${r.reminder?`<span class="tag" style="background:var(--amber-bg);color:var(--amber)" title="${escH(r.reminder)}">🔔</span>`:''}
+      </td>
+      <td><button class="btn-xs btn-ghost" onclick="confirmDeleteRecord('${r.id}')">🗑️</button></td>
+    </tr>`;
+  });
+  el.innerHTML=html+'</tbody></table>';
+}
+
+// ── TREE ──────────────────────────────────────────────────────────────────
+function renderTree(cellId) {
+  const el=document.getElementById('tab-tree');
+
+  // Build tree structure: node = {rec, children:[node]}
+  // root nodes = records of this cell that have no parentRecId
+  // child nodes = cells whose parentId === cellId, recursively
+  function buildNodes(cId) {
+    const events=getCellRecords(cId).filter(r=>['thaw','passage','freeze','diff','assay'].includes(r.op));
+    if(!events.length) return [];
+    // For each passage event, find child cells spawned from it
+    return events.map((r,i)=>{
+      const childCells=cells.filter(c=>c.parentId===cId&&c.createdByRecId===r.id);
+      return {
+        rec:r,
+        cellId:cId,
+        children: childCells.map(cc=>({ label:cc.name, cellId:cc.id, nodes:buildNodes(cc.id), cell:cc }))
+      };
+    });
+  }
+
+  const nodes=buildNodes(cellId);
+  if(!nodes.length){ el.innerHTML=`<div class="empty"><div class="ei">🌳</div><p>尚無關鍵事件可生成細胞樹</p></div>`; return; }
+
+  let selectedRecId=null;
+
+  function renderNodeHtml(n) {
+    const r=n.rec;
+    const cls=NODE_CLS[r.op]||'n-active';
+    const bg=NODE_BG[r.op]||'#333';
+    const meta=[];
+    if(r.passageLabel) meta.push(r.passageLabel);
+    if(r.density) meta.push(Number(r.density).toLocaleString()+'/cm²');
+    if(r.vessel) meta.push(r.vessel);
+    if(r.diffTarget) meta.push('→'+r.diffTarget);
+    if(r.cryo_vials) meta.push(r.cryo_vials+'管');
+    return `<div class="node ${cls}" id="tn-${r.id}" onclick="selectTreeNode('${r.id}')">
+      <div class="node-name">${r.date}</div>
+      <div class="node-meta">${meta.join(' · ')||'&nbsp;'}</div>
+      <span class="node-badge" style="background:${bg}">${OP_LABELS[r.op]}</span>
+    </div>`;
+  }
+
+  function renderBranch(nodes, depth=0) {
+    if(!nodes.length) return '';
+    let html='<div class="tree">';
+    nodes.forEach((n,i)=>{
+      html+='<div class="tree-col">';
+      if(depth>0) html+='<div class="v-line"></div>';
+      html+=renderNodeHtml(n);
+      // children (branching)
+      if(n.children&&n.children.length) {
+        html+='<div class="v-line"></div>';
+        html+='<div style="display:flex;gap:24px;align-items:flex-start">';
+        n.children.forEach(ch=>{
+          html+=`<div class="tree-col">
+            <div style="display:flex;flex-direction:column;align-items:center">
+              <div style="padding:4px 10px;background:var(--bg);border:1px solid var(--border);border-radius:20px;font-size:10px;font-weight:500;color:var(--muted);cursor:pointer" onclick="showCell('${ch.cellId}')">${escH(ch.label)}</div>
+              ${ch.nodes.length?renderBranch(ch.nodes,depth+1):''}
+            </div>
+          </div>`;
+        });
+        html+='</div>';
+      } else if(i<nodes.length-1) {
+        html+='<div class="v-line"></div>';
+      }
+      html+='</div>';
+    });
+    html+='</div>';
+    return html;
+  }
+
+  el.innerHTML=`<div class="tree-wrap">${renderBranch(nodes)}<div id="tree-detail" style="max-width:480px;margin:16px auto 0"></div></div>`;
+}
+
+function selectTreeNode(recId) {
+  document.querySelectorAll('.node').forEach(n=>n.classList.remove('selected'));
+  const nd=document.getElementById('tn-'+recId); if(nd) nd.classList.add('selected');
+  const r=records.find(x=>x.id===recId); if(!r) return;
+  const rows=[];
+  const p=(l,v)=>{ if(v!==null&&v!==undefined&&String(v).trim()) rows.push(`<div class="nd-item"><div class="nd-l">${l}</div><div class="nd-v">${escH(v)}</div></div>`); };
+  p('日期',r.date+(r.time?' '+r.time:''));
+  p('作業',OP_LABELS[r.op]);
+  p('代數',r.passageLabel);
+  p('種植密度',r.density?Number(r.density).toLocaleString()+' cells/cm²':null);
+  p('總細胞數',r.cellCount?Number(r.cellCount).toLocaleString()+' cells':null);
+  p('培養皿',r.vessel+(r.dishCount>1?' ×'+r.dishCount:''));
+  p('培養基',r.media);
+  p('培養基用量',r.mediaVol?r.mediaVol+' mL':null);
+  p('來源儲位',r.srcLocation);
+  p('分化目標',r.diffTarget);
+  p('凍存管數',r.cryo_vials);
+  p('凍存儲位',r.cryo_dest);
+  p('凍存液',r.cryoMed);
+  p('檢測項目',r.assayType);
+  p('備注',r.notes);
+  p('異常',r.alert);
+  const children=cells.filter(c=>c.parentId===r.cellId&&c.createdByRecId===r.id);
+  if(children.length) p('子盤',children.map(c=>c.name).join(', '));
+  document.getElementById('tree-detail').innerHTML=`<div class="node-detail-card">
+    <h4 style="font-size:13px;font-weight:500;margin-bottom:12px">${OP_EMOJI[r.op]} ${OP_LABELS[r.op]} — ${r.date}</h4>
+    <div class="nd-grid">${rows.join('')}</div>
+  </div>`;
+}
+
+// ── CHILD DISH ROWS ────────────────────────────────────────────────────────
+function addChildRow() {
+  const container=document.getElementById('child-rows');
+  const idx=container.children.length;
+  const div=document.createElement('div');
+  div.className='child-row';
+  div.innerHTML=`
+    <span class="child-label">子盤名稱</span>
+    <input type="text" placeholder="e.g. 003-A-diff" class="child-name">
+    <span class="child-label">類型</span>
+    <select class="child-type">${opts.cellTypes.map(t=>`<option>${escH(t)}</option>`).join('')}</select>
+    <button class="btn-icon" onclick="this.parentElement.remove()">✕</button>`;
+  container.appendChild(div);
+}
+
+// ── ADD RECORD ─────────────────────────────────────────────────────────────
+let _selType='';
+
+function selectType(btn) {
+  document.querySelectorAll('.type-btn').forEach(b=>b.classList.remove('sel'));
+  btn.classList.add('sel');
+  _selType=btn.dataset.type;
+  document.querySelectorAll('.type-fields').forEach(f=>f.style.display='none');
+  const ff=document.getElementById('fields-'+_selType);
+  if(ff) ff.style.display='block';
+  const showRef = ['thaw','passage','diff'].includes(_selType);
+  document.getElementById('vessel-area-ref').style.display = showRef ? 'block' : 'none';
+}
+
+function toggleNewCellRow() {
+  const v=document.getElementById('rec-cell').value;
+  document.getElementById('new-cell-type-wrap').style.display=v==='__new__'?'flex':'none';
+  document.getElementById('new-cell-name-row').style.display=v==='__new__'?'block':'none';
+}
+
+function openAddRecord() {
+  document.getElementById('modal-record-title').textContent='新增培養紀錄';
+  document.getElementById('rec-edit-id').value='';
+  document.getElementById('rec-date').value=today();
+  document.getElementById('rec-time').value='';
+  document.getElementById('rec-notes').value='';
+  document.getElementById('rec-alert').value='';
+  document.getElementById('rec-reminder').value='';
+  document.querySelectorAll('.type-btn').forEach(b=>b.classList.remove('sel'));
+  document.querySelectorAll('.type-fields').forEach(f=>f.style.display='none');
+  document.getElementById('child-rows').innerHTML='';
+  _selType='';
+
+  const sel=document.getElementById('rec-cell');
+  sel.innerHTML='<option value="">選擇細胞…</option><option value="__new__">＋ 新細胞（第一筆紀錄）</option>'+
+    cells.filter(c=>c.status!=='terminated').map(c=>`<option value="${c.id}">${escH(c.name)} (${escH(c.type)})</option>`).join('');
+  if(currentCellId) sel.value=currentCellId;
+  toggleNewCellRow();
+  clearTypeFields();
+  rebuildSelects();
+  openModal('modal-record');
+}
+
+function clearTypeFields() {
+  ['f-thaw-passage','f-thaw-density','f-thaw-cells','f-thaw-src','f-thaw-vials','f-thaw-dish-n',
+   'f-p-passage','f-p-density','f-p-cells','f-p-dish-n','f-p-media-vol',
+   'f-feed-vol','f-feed-vol-per-well','f-feed-vol-per-plate','f-feed-n','f-feed-media','f-thaw-vol','f-thaw-vol-per-well','f-thaw-vol-per-plate','f-thaw-media','f-p-media','f-p-vol','f-p-vol-per-well','f-p-vol-per-plate',
+   'f-diff-density','f-diff-dish-n','f-diff-media','f-diff-cells',
+   'f-freeze-passage','f-freeze-vials','f-freeze-cells-per','f-freeze-dest',
+   'f-assay-type'
+  ].forEach(id=>{ const el=document.getElementById(id); if(el) el.value=''; });
+}
+
+function saveRecord() {
+  const cellSel=document.getElementById('rec-cell').value;
+  const date=document.getElementById('rec-date').value;
+  if(!cellSel){ alert('請選擇細胞'); return; }
+  if(!date){ alert('請選擇日期'); return; }
+  if(!_selType){ alert('請選擇作業類型'); return; }
+
+  let cellId=cellSel;
+  if(cellSel==='__new__') {
+    const name=document.getElementById('rec-cell-name').value.trim();
+    const type=document.getElementById('rec-cell-type').value;
+    if(!name){ alert('請輸入細胞名稱'); return; }
+    cellId=genId();
+    cells.push({id:cellId,name,type,status:'active'});
+  }
+
+  const g=id=>{ const el=document.getElementById(id); return el?el.value.trim()||null:null; };
+  const gN=id=>{ const el=document.getElementById(id); return el&&el.value?parseFloat(el.value):null; };
+
+  const recId=document.getElementById('rec-edit-id').value||genId();
+  const rec={
+    id:recId, cellId, date,
+    time:document.getElementById('rec-time').value||null,
+    op:_selType,
+    notes:document.getElementById('rec-notes').value.trim()||null,
+    alert:document.getElementById('rec-alert').value.trim()||null,
+    reminder:document.getElementById('rec-reminder').value.trim()||null,
+  };
+
+  if(_selType==='thaw'){
+    rec.passageLabel=g('f-thaw-passage'); rec.density=gN('f-thaw-density');
+    rec.cellCount=gN('f-thaw-cells'); rec.vessel=g('f-thaw-vessel');
+    rec.dishCount=gN('f-thaw-dish-n'); rec.media=g('f-thaw-media');
+    rec.srcLocation=g('f-thaw-src'); rec.thawVials=gN('f-thaw-vials');
+    rec.mediaVolPerWell=gN('f-thaw-vol-per-well'); rec.mediaVolPerPlate=gN('f-thaw-vol-per-plate'); rec.mediaVol=gN('f-thaw-vol');
+  } else if(_selType==='passage'){
+    rec.passageLabel=g('f-p-passage'); rec.density=gN('f-p-density');
+    rec.cellCount=gN('f-p-cells');
+    rec.vessel=g('f-p-vessel'); rec.dishCount=gN('f-p-dish-n');
+    rec.media=g('f-p-media'); rec.mediaVolPerWell=gN('f-p-vol-per-well'); rec.mediaVolPerPlate=gN('f-p-vol-per-plate'); rec.mediaVol=gN('f-p-vol');
+    // create child cells
+    document.querySelectorAll('#child-rows .child-row').forEach(row=>{
+      const nm=row.querySelector('.child-name').value.trim();
+      const tp=row.querySelector('.child-type').value;
+      if(nm) {
+        const childId=genId();
+        cells.push({id:childId,name:nm,type:tp,status:'active',parentId:cellId,createdByRecId:recId});
+      }
+    });
+  } else if(_selType==='feed'){
+    rec.media=g('f-feed-media'); rec.vessel=g('f-feed-vessel'); rec.feedN=gN('f-feed-n'); rec.mediaVolPerWell=gN('f-feed-vol-per-well'); rec.mediaVolPerPlate=gN('f-feed-vol-per-plate'); rec.mediaVol=gN('f-feed-vol');
+  } else if(_selType==='diff'){
+    rec.diffTarget=g('f-diff-target'); rec.density=gN('f-diff-density');
+    rec.cellCount=gN('f-diff-cells');
+    rec.vessel=g('f-diff-vessel'); rec.dishCount=gN('f-diff-dish-n');
+    rec.media=g('f-diff-media');
+    const ct=document.getElementById('f-diff-target')?.value;
+    const c=getCellById(cellId); if(c&&ct) c.type=ct;
+  } else if(_selType==='freeze'){
+    rec.passageLabel=g('f-freeze-passage'); rec.cryo_vials=gN('f-freeze-vials');
+    rec.cryoCellsPer=gN('f-freeze-cells-per'); rec.cryo_dest=g('f-freeze-dest');
+    rec.cryoMed=g('f-freeze-cryo');
+  } else if(_selType==='assay'){
+    rec.assayType=g('f-assay-type'); rec.assaySample=g('f-assay-sample');
+    if(document.getElementById('f-assay-end')?.value==='yes'){
+      const c=getCellById(cellId); if(c) c.status='terminated';
+    }
+  }
+
+  const editId=document.getElementById('rec-edit-id').value;
+  if(editId){ const idx=records.findIndex(r=>r.id===editId); if(idx>=0) records[idx]=rec; }
+  else records.push(rec);
+
+  save();
+  closeModal('modal-record');
+  if(currentCellId) renderCellPanel(currentCellId);
+  else renderMain();
+}
+
+// ── DELETE ─────────────────────────────────────────────────────────────────
+function confirmDeleteRecord(recId) {
+  document.getElementById('confirm-del-btn').onclick=()=>{
+    records=records.filter(r=>r.id!==recId);
+    save(); closeModal('modal-confirm');
+    if(currentCellId) renderCellPanel(currentCellId);
+    else renderMain();
+  };
+  openModal('modal-confirm');
+}
+
+// ── EXPORT CSV ──────────────────────────────────────────────────────────────
+function exportCSV() {
+  if(!records.length){ alert('目前無記錄'); return; }
+  const hdr=['日期','時間','細胞名稱','細胞株','作業','代數','種植密度(cells/cm²)','總細胞數','培養皿','培養皿數','培養基','培養基(mL)','來源儲位','分化目標','凍存管數','凍存儲位','檢測項目','備注','異常','隔天提醒'];
+  const rows=[...records].sort((a,b)=>a.date.localeCompare(b.date)).map(r=>{
+    const c=getCellById(r.cellId);
+    return [r.date,r.time||'',c?.name||'',c?.type||'',OP_LABELS[r.op]||r.op,
+      r.passageLabel||'',r.density||'',r.cellCount||'',
+      r.vessel||'',r.dishCount||'',r.media||'',r.mediaVol||'',
+      r.srcLocation||'',r.diffTarget||'',r.cryo_vials||'',r.cryo_dest||'',
+      r.assayType||'',(r.notes||'').replace(/\n/g,' '),r.alert||'',r.reminder||''
+    ].map(v=>`"${v}"`).join(',');
+  });
+  dl('\uFEFF'+[hdr.join(','),...rows].join('\n'),`culture_log_${today()}.csv`,'text/csv;charset=utf-8');
+}
+
+// ── JSON BACKUP ─────────────────────────────────────────────────────────────
+function exportJSON() {
+  dl(JSON.stringify({version:2,exported:new Date().toISOString(),opts,cells,records},null,2),
+    `culture_log_backup_${today()}.json`,'application/json');
+}
+function importJSON(event) {
+  const file=event.target.files[0]; if(!file) return;
+  const reader=new FileReader();
+  reader.onload=e=>{
+    try {
+      const data=JSON.parse(e.target.result);
+      if(!data.cells||!data.records) throw new Error('格式錯誤');
+      if(!confirm(`確定還原備份？\n細胞株：${data.cells.length} 筆　記錄：${data.records.length} 筆\n⚠️ 將覆蓋現有資料`)) return;
+      cells=data.cells; records=data.records;
+      if(data.opts) opts=data.opts;
+      save(); rebuildSelects(); showMain();
+      alert('✅ 還原成功！');
+    } catch(err){ alert('❌ 匯入失敗：'+err.message); }
+  };
+  reader.readAsText(file);
+  event.target.value='';
+}
+
+function dl(content,filename,type) {
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([content],{type}));
+  a.download=filename; a.click();
+}
+
+// ── MODAL ───────────────────────────────────────────────────────────────────
+function openModal(id){ document.getElementById(id).classList.add('open'); }
+function closeModal(id){ document.getElementById(id).classList.remove('open'); }
+// click outside disabled - use buttons to close
+document.getElementById('opt-new-val').addEventListener('keydown',e=>{ if(e.key==='Enter') addOptItem(); });
+
+// ── INIT ─────────────────────────────────────────────────────────────────────
+rebuildSelects();
+renderMain();
+</script>
+</body>
+</html>

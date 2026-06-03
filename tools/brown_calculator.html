@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>棕色脂肪分化試劑計算機</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f7f5f0;
+  --surface: #ffffff;
+  --border: #e2ddd6;
+  --border-strong: #c8c2b8;
+  --text: #1a1815;
+  --text-muted: #7a7570;
+  --text-hint: #b0aaa4;
+  --teal: #0F6E56; --teal-bg: #E1F5EE; --teal-text: #085041;
+  --blue: #185FA5; --blue-bg: #E6F1FB; --blue-text: #0C447C;
+  --amber: #854F0B; --amber-bg: #FAEEDA; --amber-text: #633806;
+  --coral: #993C1D; --coral-bg: #FAECE7; --coral-text: #712B13;
+  --purple: #534AB7; --purple-bg: #EEEDFE; --purple-text: #3C3489;
+  --green: #3B6D11; --green-bg: #EAF3DE; --green-text: #27500A;
+  --warn: #BA7517;
+  --radius: 10px; --radius-sm: 6px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); }
+
+.topbar { background: var(--surface); border-bottom: 1px solid var(--border); padding: 0 32px; height: 52px; display: flex; align-items: center; justify-content: space-between; }
+.topbar a { font-size: 12px; color: var(--text-muted); text-decoration: none; }
+.topbar a:hover { color: var(--text); }
+.topbar h1 { font-size: 15px; font-weight: 500; }
+.topbar span { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--text-hint); }
+
+.layout { display: flex; min-height: calc(100vh - 52px); }
+
+nav { width: 210px; flex-shrink: 0; background: var(--surface); border-right: 1px solid var(--border); padding: 20px 0; overflow-y: auto; }
+.nav-label { font-size: 10px; font-weight: 500; letter-spacing: 0.08em; color: var(--text-hint); padding: 0 20px 6px; text-transform: uppercase; }
+.nav-item { display: block; width: 100%; text-align: left; padding: 9px 20px; font-size: 13px; color: var(--text-muted); background: transparent; border: none; cursor: pointer; border-left: 2px solid transparent; transition: all 0.15s; font-family: 'DM Sans', sans-serif; }
+.nav-item:hover { color: var(--text); background: var(--bg); }
+.nav-item.active { color: var(--text); font-weight: 500; border-left-color: var(--teal); background: var(--teal-bg); }
+.nav-sub { font-size: 10px; color: var(--text-hint); margin-top: 2px; }
+.nav-section { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border); }
+
+main { flex: 1; padding: 28px 32px; overflow-y: auto; }
+.panel { display: none; }
+.panel.active { display: block; }
+
+.page-title { font-size: 20px; font-weight: 300; letter-spacing: -0.03em; margin-bottom: 4px; }
+.page-sub { font-size: 12px; color: var(--text-muted); margin-bottom: 20px; }
+
+.stage-badge { display: inline-flex; align-items: center; font-size: 11px; font-weight: 500; padding: 3px 10px; border-radius: 20px; margin-bottom: 14px; }
+.b-teal   { background: var(--teal-bg);   color: var(--teal-text); }
+.b-blue   { background: var(--blue-bg);   color: var(--blue-text); }
+.b-amber  { background: var(--amber-bg);  color: var(--amber-text); }
+.b-coral  { background: var(--coral-bg);  color: var(--coral-text); }
+.b-purple { background: var(--purple-bg); color: var(--purple-text); }
+.b-green  { background: var(--green-bg);  color: var(--green-text); }
+
+.ctrl-bar { display: flex; align-items: center; gap: 16px; background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 16px; margin-bottom: 18px; flex-wrap: wrap; }
+.ctrl-group { display: flex; align-items: center; gap: 8px; }
+.ctrl-group label { font-size: 12px; color: var(--text-muted); white-space: nowrap; }
+.ctrl-group input[type=number] { width: 76px; padding: 6px 10px; font-size: 14px; font-weight: 500; font-family: 'DM Mono', monospace; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); outline: none; }
+.ctrl-group input[type=number]:focus { border-color: var(--teal); }
+.ctrl-group span { font-size: 12px; color: var(--text-muted); }
+.total-chip { margin-left: auto; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 5px 12px; font-size: 12px; color: var(--text-muted); }
+.total-chip strong { font-family: 'DM Mono', monospace; font-size: 14px; color: var(--text); margin-left: 6px; }
+
+table { width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: 18px; }
+thead tr { border-bottom: 1px solid var(--border-strong); }
+th { padding: 7px 10px; text-align: left; font-size: 10px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-hint); }
+td { padding: 9px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+tbody tr:last-child td { border-bottom: none; }
+tbody tr:hover td { background: var(--bg); }
+.r-name { font-weight: 500; }
+.r-cat { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--text-hint); display: block; margin-top: 1px; }
+.r-warn { font-size: 10px; color: var(--warn); display: block; margin-top: 2px; }
+.calc-val { font-family: 'DM Mono', monospace; font-size: 13px; font-weight: 500; color: var(--text); }
+.calc-total { font-family: 'DM Mono', monospace; font-size: 13px; color: var(--teal); font-weight: 500; }
+.dm-row td { background: #f0fdf4 !important; }
+.dm-row .calc-total { color: var(--green); }
+
+.notes-box { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 18px; margin-bottom: 20px; }
+.notes-title { font-size: 10px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-hint); margin-bottom: 8px; }
+.note-item { font-size: 12px; color: var(--text-muted); line-height: 1.6; padding: 5px 0 5px 14px; position: relative; border-bottom: 1px solid var(--border); }
+.note-item:last-child { border-bottom: none; }
+.note-item::before { content: "—"; position: absolute; left: 0; color: var(--text-hint); }
+.note-warn::before { content: "⚠"; color: var(--warn); }
+.note-warn { color: var(--warn); }
+
+/* DM Summary panel */
+.dm-summary { background: var(--green-bg); border: 1px solid #97C459; border-radius: var(--radius); padding: 18px 20px; margin-bottom: 24px; }
+.dm-summary h3 { font-size: 13px; font-weight: 500; color: var(--green-text); margin-bottom: 12px; }
+.dm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px,1fr)); gap: 10px; margin-bottom: 14px; }
+.dm-chip { background: var(--surface); border: 1px solid #97C459; border-radius: var(--radius-sm); padding: 8px 12px; }
+.dm-chip .label { font-size: 10px; color: var(--text-hint); margin-bottom: 2px; }
+.dm-chip .val { font-family: 'DM Mono', monospace; font-size: 15px; font-weight: 500; color: var(--green-text); }
+.dm-chip .sub { font-size: 10px; color: var(--text-muted); }
+.dm-total-row { display: flex; align-items: center; gap: 8px; padding-top: 12px; border-top: 1px solid #97C459; }
+.dm-total-row span { font-size: 13px; color: var(--green-text); }
+.dm-total-row strong { font-family: 'DM Mono', monospace; font-size: 18px; color: var(--green-text); }
+
+.warn-box { background: #FAEEDA; border: 1px solid #EF9F27; border-radius: var(--radius-sm); padding: 8px 12px; font-size: 11px; color: var(--amber-text); margin-top: 8px; }
+
+/* Stock */
+.stock-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 18px; margin-bottom: 12px; }
+.stock-sub { font-size: 11px; color: var(--text-hint); margin-bottom: 12px; }
+.step-row { display: flex; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--border); align-items: flex-start; }
+.step-row:last-child { border-bottom: none; }
+.step-num { min-width: 26px; height: 26px; border-radius: 50%; background: var(--bg); border: 1px solid var(--border-strong); font-family: 'DM Mono', monospace; font-size: 10px; font-weight: 500; display: flex; align-items: center; justify-content: center; color: var(--text-muted); flex-shrink: 0; }
+.step-content { font-size: 12px; color: var(--text-muted); line-height: 1.6; }
+.step-content strong { color: var(--text); }
+.step-result { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--teal); margin-top: 2px; }
+.stock-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px,1fr)); gap: 12px; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <a href="../index.html">← 返回首頁</a>
+  <h1>棕色脂肪分化試劑計算機</h1>
+  <span>iPSC → Brown Adipocyte</span>
+  <button onclick="exportPDF()" style="margin-left:auto;padding:6px 16px;font-size:12px;font-family:'DM Sans',sans-serif;background:#0F6E56;color:#fff;border:none;border-radius:6px;cursor:pointer;">⬇ 匯出 PDF</button>
+</div>
+
+<div class="layout">
+  <nav>
+    <div class="nav-label">培養基總覽</div>
+    <button class="nav-item active" onclick="show('summary',this)">
+      DM 用量總覽
+      <div class="nav-sub">自動加總所有 stage</div>
+    </button>
+    <div class="nav-section">
+      <div class="nav-label">各 Stage</div>
+      <button class="nav-item" onclick="show('dm',this)">
+        DM
+        <div class="nav-sub">Defined Base Medium</div>
+      </button>
+      <button class="nav-item" onclick="show('cmm',this)">
+        CMM
+        <div class="nav-sub">Cell Maintenance</div>
+      </button>
+      <button class="nav-item" onclick="show('mim',this)">
+        MIM
+        <div class="nav-sub">Mesoderm Induction</div>
+      </button>
+      <button class="nav-item" onclick="show('pim',this)">
+        PMM
+        <div class="nav-sub">Paraxial Mesoderm</div>
+      </button>
+      <button class="nav-item" onclick="show('ba1',this)">
+        BA1
+        <div class="nav-sub">Brown Priming</div>
+      </button>
+      <button class="nav-item" onclick="show('ba2',this)">
+        BA2
+        <div class="nav-sub">Brown Maturation</div>
+      </button>
+    </div>
+    <div class="nav-section">
+      <div class="nav-label">配製參考</div>
+      <button class="nav-item" onclick="show('stock',this)">
+        Stock 配製
+        <div class="nav-sub">蛋白質 · 小分子</div>
+      </button>
+    </div>
+  </nav>
+
+  <main>
+
+    <!-- SUMMARY -->
+    <div id="summary" class="panel active">
+      <p class="page-title">DM 用量總覽</p>
+      <p class="page-sub">根據各 stage 設定的體積與換液次數，自動加總所需 DM 總量</p>
+
+      <div class="dm-summary">
+        <h3>各 Stage DM 需求量</h3>
+        <div class="dm-grid">
+          <div class="dm-chip"><div class="label">CMM</div><div class="val" id="sum_cmm">— ml</div><div class="sub" id="sum_cmm_sub">未設定</div></div>
+          <div class="dm-chip"><div class="label">MIM</div><div class="val" id="sum_mim">— ml</div><div class="sub" id="sum_mim_sub">未設定</div></div>
+          <div class="dm-chip"><div class="label">PMM</div><div class="val" id="sum_pim">— ml</div><div class="sub" id="sum_pim_sub">未設定</div></div>
+          <div class="dm-chip"><div class="label">BA1</div><div class="val" id="sum_ba1">— ml</div><div class="sub" id="sum_ba1_sub">未設定</div></div>
+          <div class="dm-chip"><div class="label">BA2</div><div class="val" id="sum_ba2">— ml</div><div class="sub" id="sum_ba2_sub">未設定</div></div>
+        </div>
+        <div class="dm-total-row">
+          <span>DM 總需求量（建議多配 10% 緩衝）</span>
+          <strong id="sum_total">0 ml</strong>
+          <span style="font-size:12px;color:var(--green-text);margin-left:4px">→ 建議配製 <strong id="sum_buffer">0 ml</strong></span>
+        </div>
+      </div>
+
+      <div class="notes-box">
+        <div class="notes-title">DM 配製提醒</div>
+        <div class="note-item">DM 為所有後續培養基的基礎，建議每次分化前先配製足量</div>
+        <div class="note-item note-warn">Probumin BSA 需精秤後直接加入 DMEM/F12，攪拌至完全溶解（可能需 30–60 分鐘）</div>
+        <div class="note-item note-warn">L-ascorbic acid 2-phosphate 需避光保存，加入後立即使用</div>
+        <div class="note-item">2-Mercaptoethanol：先配 1M 工作液（69.9 µl 原液 + 930.1 µl 水），再稀釋至 0.1 mM</div>
+        <div class="note-item">配製好的 DM 建議過濾（0.22 µm），分裝後 4°C 保存，2 週內使用完畢</div>
+      </div>
+    </div>
+
+    <!-- DM -->
+    <div id="dm" class="panel">
+      <p class="page-title">Defined Base Medium (DM)</p>
+      <p class="page-sub">所有培養基的基礎，需先配製好再用於 CMM / MIM / PMM / BA1 / BA2</p>
+      <span class="stage-badge b-green">基礎培養基</span>
+      <div class="ctrl-bar">
+        <div class="ctrl-group">
+          <label>配製體積</label>
+          <input type="number" id="dm_vol" value="200" min="1" oninput="calcDM()">
+          <span>ml</span>
+        </div>
+        <div class="total-chip">此為單次配製總量（不含換液次數）</div>
+      </div>
+      <table>
+        <thead><tr><th>試劑</th><th>廠牌 / 貨號</th><th>原始濃度</th><th>目標濃度</th><th>用量</th></tr></thead>
+        <tbody>
+          <tr><td><span class="r-name">DMEM/F12 (no Glutamine)</span><span class="r-cat">Gibco 21331020</span></td><td>Gibco</td><td>—</td><td>基礎</td><td class="calc-val" id="dm_dmem">加至 200 ml</td></tr>
+          <tr><td><span class="r-name">Probumin BSA Media Grade</span><span class="r-cat">GoldBio A-420-50</span><span class="r-warn">稱量避免粉塵吸入</span></td><td>GoldBio</td><td>—</td><td>0.02%</td><td class="calc-val" id="dm_bsa">40.0 mg</td></tr>
+          <tr><td><span class="r-name">PS</span><span class="r-cat">Gibco 15140122</span></td><td>Gibco</td><td>100x</td><td>1x</td><td class="calc-val" id="dm_ps">2000 µl</td></tr>
+          <tr><td><span class="r-name">Amphotericin B</span><span class="r-cat">Gibco 15290026</span></td><td>Gibco</td><td>250 µg/ml</td><td>1x</td><td class="calc-val" id="dm_amp">800 µl</td></tr>
+          <tr><td><span class="r-name">MEM-NEAA</span><span class="r-cat">Gibco 11140050</span></td><td>Gibco</td><td>100x</td><td>1x</td><td class="calc-val" id="dm_neaa">2000 µl</td></tr>
+          <tr><td><span class="r-name">Trace Elements A</span><span class="r-cat">Corning 25-021-CI</span></td><td>Corning</td><td>1000x</td><td>1x</td><td class="calc-val" id="dm_tea">200 µl</td></tr>
+          <tr><td><span class="r-name">Trace Elements B</span><span class="r-cat">Corning 25-022-CI</span></td><td>Corning</td><td>1000x</td><td>1x</td><td class="calc-val" id="dm_teb">200 µl</td></tr>
+          <tr><td><span class="r-name">Trace Elements C</span><span class="r-cat">Corning 25-023-CI</span></td><td>Corning</td><td>100x</td><td>1x</td><td class="calc-val" id="dm_tec">200 µl</td></tr>
+          <tr><td><span class="r-name">L-ascorbic acid 2-phosphate</span><span class="r-cat">Sigma A8960<span class="r-warn">需避光</span></span></td><td>Sigma</td><td>—</td><td>50 µg/ml</td><td class="calc-val" id="dm_asc">10.0 mg</td></tr>
+          <tr><td><span class="r-name">Transferrin (HOLO)</span><span class="r-cat">R&D 2914-HT-100MG</span></td><td>R&D</td><td>20 mg/ml</td><td>10 µg/ml</td><td class="calc-val" id="dm_tf">100 µl</td></tr>
+          <tr><td><span class="r-name">2-Mercaptoethanol</span><span class="r-cat">Sigma M3148（1M 工作液）</span></td><td>Sigma</td><td>1M</td><td>0.1 mM</td><td class="calc-val" id="dm_bme">20 µl</td></tr>
+          <tr><td><span class="r-name">GlutaGRO</span><span class="r-cat">Corning 25-015-CI</span></td><td>Corning</td><td>200 mM (100x)</td><td>1x</td><td class="calc-val" id="dm_glut">2000 µl</td></tr>
+        </tbody>
+      </table>
+      <div class="notes-box">
+        <div class="notes-title">注意事項</div>
+        <div class="note-item">配製順序：先加大部分 DMEM/F12 → 加 BSA 攪拌溶解（30–60 min）→ 依序加入其餘試劑 → 補足至目標體積</div>
+        <div class="note-item note-warn">BSA 溶解耗時，建議前一天配製或提前 1 小時開始</div>
+        <div class="note-item note-warn">L-ascorbic acid 2-phosphate 需避光，加入後勿長時間暴露於光線</div>
+        <div class="note-item">配製完成後 0.22 µm 過濾，分裝保存於 4°C，建議 2 週內使用</div>
+        <div class="note-item">2-Mercaptoethanol：14.3M 原液先稀釋為 1M 工作液（69.9 µl + 930.1 µl H₂O），再從 1M 工作液取用</div>
+      </div>
+    </div>
+
+    <!-- CMM -->
+    <div id="cmm" class="panel">
+      <p class="page-title">Cell Maintenance Medium (CMM)</p>
+      <p class="page-sub">iPSC 維持培養，以 DM 為基礎</p>
+      <span class="stage-badge b-purple">CMM · 天數未定</span>
+      <div class="ctrl-bar">
+        <div class="ctrl-group">
+          <label>單次體積</label>
+          <input type="number" id="cmm_vol" value="40" min="1" oninput="calcCMM()">
+          <span>ml</span>
+        </div>
+        <div class="ctrl-group">
+          <label>換液次數</label>
+          <input type="number" id="cmm_times" value="1" min="1" oninput="calcCMM()">
+          <span>次</span>
+        </div>
+        <div class="total-chip">總量<strong id="cmm_total">40.0 ml</strong></div>
+      </div>
+      <table>
+        <thead><tr><th>試劑</th><th>廠牌 / 貨號</th><th>原始濃度</th><th>目標濃度</th><th>單次用量</th><th>總需求量</th></tr></thead>
+        <tbody>
+          <tr class="dm-row"><td><span class="r-name">Defined Base Medium (DM)</span></td><td>—</td><td>—</td><td>基礎</td><td class="calc-val" id="cmm_dm_v">40.0 ml</td><td class="calc-total" id="cmm_dm_t">40.0 ml</td></tr>
+          <tr><td><span class="r-name">Human IGF-I LR3</span><span class="r-cat">Peprotech 100-11R3-1MG<span class="r-warn">避光 · 不可 vortex</span></span></td><td>Peprotech</td><td>100 µg/ml</td><td>200 ng/ml</td><td class="calc-val" id="cmm_igf_v">80 µl</td><td class="calc-total" id="cmm_igf_t">80 µl</td></tr>
+          <tr><td><span class="r-name">FGF2 (bFGF)</span><span class="r-cat">R&D 4114-TC<span class="r-warn">不可 37°C 久置 · 避免反覆凍融</span></span></td><td>R&D</td><td>100 µg/ml</td><td>8 ng/ml</td><td class="calc-val" id="cmm_fgf_v">3.2 µl</td><td class="calc-total" id="cmm_fgf_t">3.2 µl</td></tr>
+          <tr><td><span class="r-name">Activin A</span><span class="r-cat">R&D 338-AC-010/CF</span></td><td>R&D</td><td>100 µg/ml</td><td>10 ng/ml</td><td class="calc-val" id="cmm_act_v">4.0 µl</td><td class="calc-total" id="cmm_act_t">4.0 µl</td></tr>
+          <tr><td><span class="r-name">Heregulinβ-1</span><span class="r-cat">Peprotech AF-100-03-50UG<span class="r-warn">避光</span></span></td><td>Peprotech</td><td>100 µg/ml</td><td>10 ng/ml</td><td class="calc-val" id="cmm_hrg_v">4.0 µl</td><td class="calc-total" id="cmm_hrg_t">4.0 µl</td></tr>
+        </tbody>
+      </table>
+      <div class="notes-box">
+        <div class="notes-title">注意事項</div>
+        <div class="note-item">IGF-I LR3、FGF2、Activin A、Heregulinβ-1 均為重組蛋白，配製時輕柔混勻，不可 vortex</div>
+        <div class="note-item note-warn">FGF2 極不穩定，分裝後避免反覆凍融，不可在 37°C 久置</div>
+        <div class="note-item">Activin A 用 4 mM HCl 回溶至 100 µg/ml，Heregulinβ-1 用去離子水回溶</div>
+      </div>
+    </div>
+
+    <!-- MIM -->
+    <div id="mim" class="panel">
+      <p class="page-title">Mesoderm Induction Medium (MIM)</p>
+      <p class="page-sub">中胚層誘導，以 DM 為基礎</p>
+      <span class="stage-badge b-teal">MIM · 天數未定</span>
+      <div class="ctrl-bar">
+        <div class="ctrl-group">
+          <label>單次體積</label>
+          <input type="number" id="mim_vol" value="150" min="1" oninput="calcMIM()">
+          <span>ml</span>
+        </div>
+        <div class="ctrl-group">
+          <label>換液次數</label>
+          <input type="number" id="mim_times" value="1" min="1" oninput="calcMIM()">
+          <span>次</span>
+        </div>
+        <div class="total-chip">總量<strong id="mim_total">150.0 ml</strong></div>
+      </div>
+      <table>
+        <thead><tr><th>試劑</th><th>廠牌 / 貨號</th><th>原始濃度</th><th>目標濃度</th><th>單次用量</th><th>總需求量</th></tr></thead>
+        <tbody>
+          <tr class="dm-row"><td><span class="r-name">Defined Base Medium (DM)</span></td><td>—</td><td>—</td><td>基礎</td><td class="calc-val" id="mim_dm_v">150.0 ml</td><td class="calc-total" id="mim_dm_t">150.0 ml</td></tr>
+          <tr><td><span class="r-name">Human IGF-I LR3</span><span class="r-cat">Peprotech 100-11R3-1MG<span class="r-warn">避光 · 不可 vortex</span></span></td><td>Peprotech</td><td>100 µg/ml</td><td>200 ng/ml</td><td class="calc-val" id="mim_igf_v">300 µl</td><td class="calc-total" id="mim_igf_t">300 µl</td></tr>
+          <tr><td><span class="r-name">FGF2 (bFGF)</span><span class="r-cat">R&D 4114-TC<span class="r-warn">不可 37°C 久置</span></span></td><td>R&D</td><td>100 µg/ml</td><td>20 ng/ml</td><td class="calc-val" id="mim_fgf_v">30 µl</td><td class="calc-total" id="mim_fgf_t">30 µl</td></tr>
+          <tr><td><span class="r-name">BMP-4</span><span class="r-cat">R&D 314-BP-050/CF</span></td><td>R&D</td><td>100 µg/ml</td><td>10 ng/ml</td><td class="calc-val" id="mim_bmp4_v">15 µl</td><td class="calc-total" id="mim_bmp4_t">15 µl</td></tr>
+          <tr><td><span class="r-name">Rapamycin</span><span class="r-cat">Tocris 1292</span></td><td>Tocris</td><td>1 mM</td><td>250 nM</td><td class="calc-val" id="mim_rapa_v">37.5 µl</td><td class="calc-total" id="mim_rapa_t">37.5 µl</td></tr>
+        </tbody>
+      </table>
+      <div class="notes-box">
+        <div class="notes-title">注意事項</div>
+        <div class="note-item">BMP-4 用 4 mM HCl 回溶至 100 µg/ml，靜置 10–15 分鐘確保完全溶解</div>
+        <div class="note-item">Rapamycin（mTOR 抑制劑）用 DMSO 溶解，黏稠需確保完全溶解；-20°C 保存，1 個月內使用</div>
+        <div class="note-item note-warn">FGF2 分裝保存，每次取用後立即放回 -80°C</div>
+      </div>
+    </div>
+
+    <!-- PMM -->
+    <div id="pim" class="panel">
+      <p class="page-title">Paraxial Mesoderm Medium (PMM)</p>
+      <p class="page-sub">軸旁中胚層誘導，以 DM 為基礎</p>
+      <span class="stage-badge b-blue">PMM · 天數未定</span>
+      <div class="ctrl-bar">
+        <div class="ctrl-group">
+          <label>單次體積</label>
+          <input type="number" id="pim_vol" value="130" min="1" oninput="calcPIM()">
+          <span>ml</span>
+        </div>
+        <div class="ctrl-group">
+          <label>換液次數</label>
+          <input type="number" id="pim_times" value="1" min="1" oninput="calcPIM()">
+          <span>次</span>
+        </div>
+        <div class="total-chip">總量<strong id="pim_total">130.0 ml</strong></div>
+      </div>
+      <table>
+        <thead><tr><th>試劑</th><th>廠牌 / 貨號</th><th>原始濃度</th><th>目標濃度</th><th>單次用量</th><th>總需求量</th></tr></thead>
+        <tbody>
+          <tr class="dm-row"><td><span class="r-name">Defined Base Medium (DM)</span></td><td>—</td><td>—</td><td>基礎</td><td class="calc-val" id="pim_dm_v">130.0 ml</td><td class="calc-total" id="pim_dm_t">130.0 ml</td></tr>
+          <tr><td><span class="r-name">Human IGF-I LR3</span><span class="r-cat">Peprotech 100-11R3-1MG<span class="r-warn">避光</span></span></td><td>Peprotech</td><td>100 µg/ml</td><td>200 ng/ml</td><td class="calc-val" id="pim_igf_v">260 µl</td><td class="calc-total" id="pim_igf_t">260 µl</td></tr>
+          <tr><td><span class="r-name">FGF2 (bFGF)</span><span class="r-cat">R&D 4114-TC</span></td><td>R&D</td><td>100 µg/ml</td><td>20 ng/ml</td><td class="calc-val" id="pim_fgf_v">26 µl</td><td class="calc-total" id="pim_fgf_t">26 µl</td></tr>
+          <tr><td><span class="r-name">Rapamycin</span><span class="r-cat">Tocris 1292</span></td><td>Tocris</td><td>1 mM</td><td>250 nM</td><td class="calc-val" id="pim_rapa_v">32.5 µl</td><td class="calc-total" id="pim_rapa_t">32.5 µl</td></tr>
+          <tr><td><span class="r-name">Noggin</span><span class="r-cat">R&D 6057-NG-100/CF</span></td><td>R&D</td><td>100 µg/ml</td><td>50 ng/ml</td><td class="calc-val" id="pim_nog_v">65 µl</td><td class="calc-total" id="pim_nog_t">65 µl</td></tr>
+          <tr><td><span class="r-name">Forskolin</span><span class="r-cat">Tocris 1099<span class="r-warn">需避光</span></span></td><td>Tocris</td><td>25 mM</td><td>5 µM</td><td class="calc-val" id="pim_fsk_v">26 µl</td><td class="calc-total" id="pim_fsk_t">26 µl</td></tr>
+          <tr><td><span class="r-name">WNT3a</span><span class="r-cat">R&D 5036-WN-500/CF</span></td><td>R&D</td><td>100 µg/ml</td><td>25 ng/ml</td><td class="calc-val" id="pim_wnt_v">32.5 µl</td><td class="calc-total" id="pim_wnt_t">32.5 µl</td></tr>
+          <tr><td><span class="r-name">BIO</span><span class="r-cat">Tocris 3194<span class="r-warn">需避光</span></span></td><td>Tocris</td><td>10 mM</td><td>2 µM</td><td class="calc-val" id="pim_bio_v">26 µl</td><td class="calc-total" id="pim_bio_t">26 µl</td></tr>
+        </tbody>
+      </table>
+      <div class="notes-box">
+        <div class="notes-title">注意事項</div>
+        <div class="note-item note-warn">Forskolin 和 BIO 需要避光保存，BIO 粉末 4°C 保存，溶解後 -20°C</div>
+        <div class="note-item">WNT3a 和 Noggin 用含 0.1% BSA 的 PBS 回溶，分裝避免反覆凍融</div>
+        <div class="note-item">BIO 為 GSK-3 抑制劑，DMSO 溶解；Forskolin 為腺苷酸環化酶激活劑，DMSO 溶解</div>
+      </div>
+    </div>
+
+    <!-- BA1 -->
+    <div id="ba1" class="panel">
+      <p class="page-title">Brown Adipocyte Priming Medium (BA1)</p>
+      <p class="page-sub">棕色脂肪啟動，以 DM 為基礎</p>
+      <span class="stage-badge b-amber">BA1 · 天數未定</span>
+      <div class="ctrl-bar">
+        <div class="ctrl-group">
+          <label>單次體積</label>
+          <input type="number" id="ba1_vol" value="20" min="1" oninput="calcBA1()">
+          <span>ml</span>
+        </div>
+        <div class="ctrl-group">
+          <label>換液次數</label>
+          <input type="number" id="ba1_times" value="1" min="1" oninput="calcBA1()">
+          <span>次</span>
+        </div>
+        <div class="total-chip">總量<strong id="ba1_total">20.0 ml</strong></div>
+      </div>
+      <table>
+        <thead><tr><th>試劑</th><th>廠牌 / 貨號</th><th>原始濃度</th><th>目標濃度</th><th>單次用量</th><th>總需求量</th></tr></thead>
+        <tbody>
+          <tr class="dm-row"><td><span class="r-name">Defined Base Medium (DM)</span></td><td>—</td><td>—</td><td>基礎</td><td class="calc-val" id="ba1_dm_v">20.0 ml</td><td class="calc-total" id="ba1_dm_t">20.0 ml</td></tr>
+          <tr><td><span class="r-name">Human IGF-I LR3</span><span class="r-cat">Peprotech 100-11R3-1MG</span></td><td>Peprotech</td><td>100 µg/ml</td><td>200 ng/ml</td><td class="calc-val" id="ba1_igf_v">40 µl</td><td class="calc-total" id="ba1_igf_t">40 µl</td></tr>
+          <tr><td><span class="r-name">FGF2 (bFGF)</span><span class="r-cat">R&D 4114-TC</span></td><td>R&D</td><td>100 µg/ml</td><td>8 ng/ml</td><td class="calc-val" id="ba1_fgf_v">1.6 µl</td><td class="calc-total" id="ba1_fgf_t">1.6 µl</td></tr>
+          <tr><td><span class="r-name">Rosiglitazone</span><span class="r-cat">MCE HY-17386<span class="r-warn">即用型 · 需避光</span></span></td><td>MCE</td><td>5 mM</td><td>2 µM</td><td class="calc-val" id="ba1_rosi_v">8.0 µl</td><td class="calc-total" id="ba1_rosi_t">8.0 µl</td></tr>
+          <tr><td><span class="r-name">BMP7</span><span class="r-cat">R&D 354-BP-010/CF</span></td><td>R&D</td><td>100 µg/ml</td><td>100 ng/ml</td><td class="calc-val" id="ba1_bmp7_v">20 µl</td><td class="calc-total" id="ba1_bmp7_t">20 µl</td></tr>
+          <tr><td><span class="r-name">Dexamethasone</span><span class="r-cat">MCE HY-14648<span class="r-warn">即用型 · 需避光</span></span></td><td>MCE</td><td>5 mM</td><td>1 µM</td><td class="calc-val" id="ba1_dex_v">4.0 µl</td><td class="calc-total" id="ba1_dex_t">4.0 µl</td></tr>
+          <tr><td><span class="r-name">T3</span><span class="r-cat">MP Biomedicals 194585<span class="r-warn">需避光</span></span></td><td>MP Bio</td><td>100 nM</td><td>1 nM</td><td class="calc-val" id="ba1_t3_v">200 µl</td><td class="calc-total" id="ba1_t3_t">200 µl</td></tr>
+          <tr><td><span class="r-name">IBMX</span><span class="r-cat">Sigma I5879</span></td><td>Sigma</td><td>500 mM</td><td>500 µM</td><td class="calc-val" id="ba1_ibmx_v">20 µl</td><td class="calc-total" id="ba1_ibmx_t">20 µl</td></tr>
+          <tr><td><span class="r-name">Y-27632</span><span class="r-cat">MCE HY-10583</span></td><td>MCE</td><td>1 mM</td><td>10 µM</td><td class="calc-val" id="ba1_y27_v">200 µl</td><td class="calc-total" id="ba1_y27_t">200 µl</td></tr>
+          <tr><td><span class="r-name">SB-431542</span><span class="r-cat">MCE HY-10431<span class="r-warn">即用型</span></span></td><td>MCE</td><td>10 mM</td><td>10 µM</td><td class="calc-val" id="ba1_sb_v">20 µl</td><td class="calc-total" id="ba1_sb_t">20 µl</td></tr>
+        </tbody>
+      </table>
+      <div class="notes-box">
+        <div class="notes-title">注意事項</div>
+        <div class="note-item">BMP7 用 4 mM HCl 回溶至 100 µg/ml，靜置 10–15 分鐘後分裝 -80°C</div>
+        <div class="note-item note-warn">Rosiglitazone、Dexamethasone、SB-431542 均為 MCE 即用型 DMSO 溶液，注意 DMSO 總量不超過 0.1%</div>
+        <div class="note-item">Y-27632 用 H₂O 溶解（水溶性），可 37°C 助溶</div>
+        <div class="note-item note-warn">T3 注意稀釋步驟：先用 0.1N NaOH 溶解，再用 PBS 稀釋至工作液濃度（見 Stock 配製頁）</div>
+      </div>
+    </div>
+
+    <!-- BA2 -->
+    <div id="ba2" class="panel">
+      <p class="page-title">Brown Adipocyte Maturation Medium (BA2)</p>
+      <p class="page-sub">棕色脂肪成熟，BA1 基礎上加入脂質濃縮液</p>
+      <span class="stage-badge b-coral">BA2 · 天數未定</span>
+      <div class="ctrl-bar">
+        <div class="ctrl-group">
+          <label>單次體積</label>
+          <input type="number" id="ba2_vol" value="20" min="1" oninput="calcBA2()">
+          <span>ml</span>
+        </div>
+        <div class="ctrl-group">
+          <label>換液次數</label>
+          <input type="number" id="ba2_times" value="1" min="1" oninput="calcBA2()">
+          <span>次</span>
+        </div>
+        <div class="total-chip">總量<strong id="ba2_total">20.0 ml</strong></div>
+      </div>
+      <table>
+        <thead><tr><th>試劑</th><th>廠牌 / 貨號</th><th>原始濃度</th><th>目標濃度</th><th>單次用量</th><th>總需求量</th></tr></thead>
+        <tbody>
+          <tr class="dm-row"><td><span class="r-name">Defined Base Medium (DM)</span></td><td>—</td><td>—</td><td>基礎</td><td class="calc-val" id="ba2_dm_v">20.0 ml</td><td class="calc-total" id="ba2_dm_t">20.0 ml</td></tr>
+          <tr><td><span class="r-name">Human IGF-I LR3</span><span class="r-cat">Peprotech 100-11R3-1MG</span></td><td>Peprotech</td><td>100 µg/ml</td><td>200 ng/ml</td><td class="calc-val" id="ba2_igf_v">40 µl</td><td class="calc-total" id="ba2_igf_t">40 µl</td></tr>
+          <tr><td><span class="r-name">FGF2 (bFGF)</span><span class="r-cat">R&D 4114-TC</span></td><td>R&D</td><td>100 µg/ml</td><td>8 ng/ml</td><td class="calc-val" id="ba2_fgf_v">1.6 µl</td><td class="calc-total" id="ba2_fgf_t">1.6 µl</td></tr>
+          <tr><td><span class="r-name">Rosiglitazone</span><span class="r-cat">MCE HY-17386<span class="r-warn">需避光</span></span></td><td>MCE</td><td>5 mM</td><td>2 µM</td><td class="calc-val" id="ba2_rosi_v">8.0 µl</td><td class="calc-total" id="ba2_rosi_t">8.0 µl</td></tr>
+          <tr><td><span class="r-name">BMP7</span><span class="r-cat">R&D 354-BP-010/CF</span></td><td>R&D</td><td>100 µg/ml</td><td>100 ng/ml</td><td class="calc-val" id="ba2_bmp7_v">20 µl</td><td class="calc-total" id="ba2_bmp7_t">20 µl</td></tr>
+          <tr><td><span class="r-name">Dexamethasone</span><span class="r-cat">MCE HY-14648<span class="r-warn">需避光</span></span></td><td>MCE</td><td>5 mM</td><td>1 µM</td><td class="calc-val" id="ba2_dex_v">4.0 µl</td><td class="calc-total" id="ba2_dex_t">4.0 µl</td></tr>
+          <tr><td><span class="r-name">T3</span><span class="r-cat">MP Biomedicals 194585<span class="r-warn">需避光</span></span></td><td>MP Bio</td><td>100 nM</td><td>1 nM</td><td class="calc-val" id="ba2_t3_v">200 µl</td><td class="calc-total" id="ba2_t3_t">200 µl</td></tr>
+          <tr><td><span class="r-name">IBMX</span><span class="r-cat">Sigma I5879</span></td><td>Sigma</td><td>500 mM</td><td>500 µM</td><td class="calc-val" id="ba2_ibmx_v">20 µl</td><td class="calc-total" id="ba2_ibmx_t">20 µl</td></tr>
+          <tr><td><span class="r-name">Y-27632</span><span class="r-cat">MCE HY-10583</span></td><td>MCE</td><td>1 mM</td><td>10 µM</td><td class="calc-val" id="ba2_y27_v">200 µl</td><td class="calc-total" id="ba2_y27_t">200 µl</td></tr>
+          <tr><td><span class="r-name">Chemically Defined Lipid Concentrate</span><span class="r-cat">Gibco 11905031<span class="r-warn">需避光 · 2-8°C</span></span></td><td>Gibco</td><td>—</td><td>1:500</td><td class="calc-val" id="ba2_lip_v">40 µl</td><td class="calc-total" id="ba2_lip_t">40 µl</td></tr>
+        </tbody>
+      </table>
+      <div class="notes-box">
+        <div class="notes-title">注意事項</div>
+        <div class="note-item">BA2 與 BA1 差異：移除 SB-431542，加入 Chemically Defined Lipid Concentrate（1:500）</div>
+        <div class="note-item note-warn">Lipid Concentrate 需避光，2–8°C 保存，即用型直接取用</div>
+        <div class="note-item">其餘試劑注意事項同 BA1</div>
+      </div>
+    </div>
+
+    <!-- STOCK -->
+    <div id="stock" class="panel">
+      <p class="page-title">Stock 配製參考</p>
+      <p class="page-sub">需手動配製的試劑，依廠商 datasheet 建議</p>
+      <div class="stock-grid">
+
+        <div class="stock-card">
+          <span class="stage-badge b-teal">Transferrin (HOLO) · R&D 2914-HT</span>
+          <p class="stock-sub">溶劑：去離子水 · 目標 20 mg/ml · -20°C</p>
+          <div class="step-row"><div class="step-num">1</div><div class="step-content"><strong>回溶</strong>：100 mg 粉末 + 5 ml 去離子水<div class="step-result">→ 20 mg/ml stock</div></div></div>
+          <div class="step-row"><div class="step-num">2</div><div class="step-content"><strong>分裝</strong>：200 µl/管，-20°C；可製 ~24 管</div></div>
+          <div class="step-row"><div class="step-num">3</div><div class="step-content"><strong>使用</strong>：DM 每 200 ml 加 100 µl（= 10 µg/ml）</div></div>
+        </div>
+
+        <div class="stock-card">
+          <span class="stage-badge b-purple">2-Mercaptoethanol · Sigma M3148</span>
+          <p class="stock-sub">原液 14.3M → 先配 1M 工作液 → 再稀釋</p>
+          <div class="step-row"><div class="step-num">1</div><div class="step-content"><strong>1M 工作液</strong>：69.9 µl 原液 + 930.1 µl 去離子水 = 1 ml<div class="step-result">→ 1M 工作液，4°C 保存，1 週內使用</div></div></div>
+          <div class="step-row"><div class="step-num">2</div><div class="step-content"><strong>加入 DM</strong>：每 200 ml DM 加 20 µl 1M 工作液<div class="step-result">→ 終濃度 0.1 mM</div></div></div>
+        </div>
+
+        <div class="stock-card">
+          <span class="stage-badge b-blue">Human IGF-I LR3 · Peprotech</span>
+          <p class="stock-sub">溶劑：去離子水 + 0.1% BSA · -80°C · 避光</p>
+          <div class="step-row"><div class="step-num">1</div><div class="step-content"><strong>回溶</strong>：1 mg + 1 ml（去離子水 + 0.1% BSA），輕搖，不可 vortex<div class="step-result">→ 1 mg/ml = 1000 µg/ml stock（若需 100 µg/ml 再稀釋 10x）</div></div></div>
+          <div class="step-row"><div class="step-num">2</div><div class="step-content"><strong>分裝</strong>：50 µl/管，-80°C；-20°C 3 個月，-80°C 3 個月</div></div>
+        </div>
+
+        <div class="stock-card">
+          <span class="stage-badge b-teal">FGF2 (bFGF) · R&D 4114-TC</span>
+          <p class="stock-sub">溶劑：DPBS + 0.1% BSA · -80°C · 極不穩定</p>
+          <div class="step-row"><div class="step-num">1</div><div class="step-content"><strong>回溶</strong>：1 mg + 10 ml DPBS（含 0.1% BSA）<div class="step-result">→ 100 µg/ml stock</div></div></div>
+          <div class="step-row"><div class="step-num">2</div><div class="step-content"><strong>分裝</strong>：100 µl/管，-80°C；避免反覆凍融，不可 37°C 久置</div></div>
+        </div>
+
+        <div class="stock-card">
+          <span class="stage-badge b-amber">BMP4 · R&D 314-BP-050/CF</span>
+          <p class="stock-sub">溶劑：4 mM HCl · -80°C</p>
+          <div class="step-row"><div class="step-num">1</div><div class="step-content"><strong>回溶</strong>：50 µg + 500 µl 4 mM HCl，靜置 10–15 分鐘<div class="step-result">→ 100 µg/ml stock</div></div></div>
+          <div class="step-row"><div class="step-num">2</div><div class="step-content"><strong>分裝</strong>：50 µl/管，-80°C；-20°C 3 個月</div></div>
+        </div>
+
+        <div class="stock-card">
+          <span class="stage-badge b-amber">BMP7 · R&D 354-BP-010/CF</span>
+          <p class="stock-sub">溶劑：4 mM HCl · -80°C</p>
+          <div class="step-row"><div class="step-num">1</div><div class="step-content"><strong>回溶</strong>：10 µg + 100 µl 4 mM HCl，靜置 10–15 分鐘<div class="step-result">→ 100 µg/ml stock</div></div></div>
+          <div class="step-row"><div class="step-num">2</div><div class="step-content"><strong>分裝</strong>：50 µl/管，-80°C；-20°C 3 個月</div></div>
+        </div>
+
+        <div class="stock-card">
+          <span class="stage-badge b-coral">Activin A · R&D 338-AC-010/CF</span>
+          <p class="stock-sub">溶劑：4 mM HCl · -80°C</p>
+          <div class="step-row"><div class="step-num">1</div><div class="step-content"><strong>回溶</strong>：10 µg + 100 µl 4 mM HCl，輕搖<div class="step-result">→ 100 µg/ml stock</div></div></div>
+          <div class="step-row"><div class="step-num">2</div><div class="step-content"><strong>分裝</strong>：20 µl/管，-80°C；-20°C（含 carrier protein）3 個月</div></div>
+        </div>
+
+        <div class="stock-card">
+          <span class="stage-badge b-purple">Rapamycin · Tocris 1292</span>
+          <p class="stock-sub">溶劑：DMSO · -80°C · 1 mM stock</p>
+          <div class="step-row"><div class="step-num">1</div><div class="step-content"><strong>溶解</strong>：1 mg + 1.094 ml DMSO（黏稠，確保完全溶解）<div class="step-result">→ 1 mM stock</div></div></div>
+          <div class="step-row"><div class="step-num">2</div><div class="step-content"><strong>分裝</strong>：50–100 µl/管，-80°C；-20°C 1 個月，-80°C 6 個月</div></div>
+        </div>
+
+        <div class="stock-card">
+          <span class="stage-badge b-blue">Y-27632 · MCE HY-10583</span>
+          <p class="stock-sub">溶劑：H₂O · -20°C · 水溶性</p>
+          <div class="step-row"><div class="step-num">1</div><div class="step-content"><strong>溶解</strong>：10 mg + H₂O 配至 1 mM（MW=338.27，10 mg ÷ 0.33827 = ~29.6 ml）<div class="step-result">→ 1 mM stock，可 37°C 助溶</div></div></div>
+          <div class="step-row"><div class="step-num">2</div><div class="step-content"><strong>分裝</strong>：200 µl/管，-20°C；-80°C 6 個月</div></div>
+        </div>
+
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+function show(id, btn) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  btn.classList.add('active');
+}
+
+function fml(v) { return (Math.round(v*10)/10).toFixed(1) + ' ml'; }
+function ful(v) {
+  const r = Math.round(v*10)/10;
+  return r.toFixed(r < 1 ? 2 : 1) + ' µl';
+}
+function fmg(v) { return (Math.round(v*10)/10).toFixed(1) + ' mg'; }
+
+// DM base ratio to 200ml reference
+function calcDM() {
+  const v = parseFloat(document.getElementById('dm_vol').value) || 200;
+  const r = v / 200;
+  document.getElementById('dm_dmem').textContent = '加至 ' + v + ' ml（扣除其他試劑體積）';
+  document.getElementById('dm_bsa').textContent = fmg(4000*r/100); // 0.02% = 0.02g/100ml = 0.2mg/ml → 200ml=40mg... actually 0.02% w/v = 0.2mg/ml, 200ml=40mg
+  document.getElementById('dm_ps').textContent = ful(2000*r);
+  document.getElementById('dm_amp').textContent = ful(800*r);
+  document.getElementById('dm_neaa').textContent = ful(2000*r);
+  document.getElementById('dm_tea').textContent = ful(200*r);
+  document.getElementById('dm_teb').textContent = ful(200*r);
+  document.getElementById('dm_tec').textContent = ful(200*r);
+  document.getElementById('dm_asc').textContent = fmg(10*r);
+  document.getElementById('dm_tf').textContent = ful(100*r);
+  document.getElementById('dm_bme').textContent = ful(20*r);
+  document.getElementById('dm_glut').textContent = ful(2000*r);
+}
+
+function updateSummary() {
+  const stages = ['cmm','mim','pim','ba1','ba2'];
+  let total = 0;
+  stages.forEach(s => {
+    const v = parseFloat(document.getElementById(s+'_vol').value) || 0;
+    const n = parseFloat(document.getElementById(s+'_times').value) || 0;
+    const dm = v * n;
+    total += dm;
+    const el = document.getElementById('sum_'+s);
+    const sub = document.getElementById('sum_'+s+'_sub');
+    if (el) { el.textContent = fml(dm); sub.textContent = v+'ml × '+n+'次'; }
+  });
+  document.getElementById('sum_total').textContent = fml(total);
+  document.getElementById('sum_buffer').textContent = fml(total * 1.1);
+}
+
+function calcCMM() {
+  const v = parseFloat(document.getElementById('cmm_vol').value)||40;
+  const n = parseFloat(document.getElementById('cmm_times').value)||1;
+  document.getElementById('cmm_total').textContent = fml(v*n);
+  document.getElementById('cmm_dm_v').textContent = fml(v);
+  document.getElementById('cmm_dm_t').textContent = fml(v*n);
+  const igf = v*200e-9/100e-6*1e6; document.getElementById('cmm_igf_v').textContent=ful(igf); document.getElementById('cmm_igf_t').textContent=ful(igf*n);
+  const fgf = v*8e-9/100e-6*1e6; document.getElementById('cmm_fgf_v').textContent=ful(fgf); document.getElementById('cmm_fgf_t').textContent=ful(fgf*n);
+  const act = v*10e-9/100e-6*1e6; document.getElementById('cmm_act_v').textContent=ful(act); document.getElementById('cmm_act_t').textContent=ful(act*n);
+  const hrg = v*10e-9/100e-6*1e6; document.getElementById('cmm_hrg_v').textContent=ful(hrg); document.getElementById('cmm_hrg_t').textContent=ful(hrg*n);
+  updateSummary();
+}
+
+function calcMIM() {
+  const v = parseFloat(document.getElementById('mim_vol').value)||150;
+  const n = parseFloat(document.getElementById('mim_times').value)||1;
+  document.getElementById('mim_total').textContent = fml(v*n);
+  document.getElementById('mim_dm_v').textContent = fml(v);
+  document.getElementById('mim_dm_t').textContent = fml(v*n);
+  const igf=v*200e-9/100e-6*1e6; document.getElementById('mim_igf_v').textContent=ful(igf); document.getElementById('mim_igf_t').textContent=ful(igf*n);
+  const fgf=v*20e-9/100e-6*1e6; document.getElementById('mim_fgf_v').textContent=ful(fgf); document.getElementById('mim_fgf_t').textContent=ful(fgf*n);
+  const bmp=v*10e-9/100e-6*1e6; document.getElementById('mim_bmp4_v').textContent=ful(bmp); document.getElementById('mim_bmp4_t').textContent=ful(bmp*n);
+  const rapa=v*250e-9/1e-3*1e6; document.getElementById('mim_rapa_v').textContent=ful(rapa); document.getElementById('mim_rapa_t').textContent=ful(rapa*n);
+  updateSummary();
+}
+
+function calcPIM() {
+  const v = parseFloat(document.getElementById('pim_vol').value)||130;
+  const n = parseFloat(document.getElementById('pim_times').value)||1;
+  document.getElementById('pim_total').textContent = fml(v*n);
+  document.getElementById('pim_dm_v').textContent = fml(v);
+  document.getElementById('pim_dm_t').textContent = fml(v*n);
+  const igf=v*200e-9/100e-6*1e6; document.getElementById('pim_igf_v').textContent=ful(igf); document.getElementById('pim_igf_t').textContent=ful(igf*n);
+  const fgf=v*20e-9/100e-6*1e6; document.getElementById('pim_fgf_v').textContent=ful(fgf); document.getElementById('pim_fgf_t').textContent=ful(fgf*n);
+  const rapa=v*250e-9/1e-3*1e6; document.getElementById('pim_rapa_v').textContent=ful(rapa); document.getElementById('pim_rapa_t').textContent=ful(rapa*n);
+  const nog=v*50e-9/100e-6*1e6; document.getElementById('pim_nog_v').textContent=ful(nog); document.getElementById('pim_nog_t').textContent=ful(nog*n);
+  const fsk=v*5e-6/25e-3*1e6; document.getElementById('pim_fsk_v').textContent=ful(fsk); document.getElementById('pim_fsk_t').textContent=ful(fsk*n);
+  const wnt=v*25e-9/100e-6*1e6; document.getElementById('pim_wnt_v').textContent=ful(wnt); document.getElementById('pim_wnt_t').textContent=ful(wnt*n);
+  const bio=v*2e-6/10e-3*1e6; document.getElementById('pim_bio_v').textContent=ful(bio); document.getElementById('pim_bio_t').textContent=ful(bio*n);
+  updateSummary();
+}
+
+function calcBA1() {
+  const v = parseFloat(document.getElementById('ba1_vol').value)||20;
+  const n = parseFloat(document.getElementById('ba1_times').value)||1;
+  document.getElementById('ba1_total').textContent = fml(v*n);
+  document.getElementById('ba1_dm_v').textContent = fml(v);
+  document.getElementById('ba1_dm_t').textContent = fml(v*n);
+  const igf=v*200e-9/100e-6*1e6; document.getElementById('ba1_igf_v').textContent=ful(igf); document.getElementById('ba1_igf_t').textContent=ful(igf*n);
+  const fgf=v*8e-9/100e-6*1e6; document.getElementById('ba1_fgf_v').textContent=ful(fgf); document.getElementById('ba1_fgf_t').textContent=ful(fgf*n);
+  const rosi=v*2e-6/5e-3*1e6; document.getElementById('ba1_rosi_v').textContent=ful(rosi); document.getElementById('ba1_rosi_t').textContent=ful(rosi*n);
+  const bmp7=v*100e-9/100e-6*1e6; document.getElementById('ba1_bmp7_v').textContent=ful(bmp7); document.getElementById('ba1_bmp7_t').textContent=ful(bmp7*n);
+  const dex=v*1e-6/5e-3*1e6; document.getElementById('ba1_dex_v').textContent=ful(dex); document.getElementById('ba1_dex_t').textContent=ful(dex*n);
+  const t3=v*1e-9/100e-9*1e6; document.getElementById('ba1_t3_v').textContent=ful(t3); document.getElementById('ba1_t3_t').textContent=ful(t3*n);
+  const ibmx=v*500e-6/500e-3*1e6; document.getElementById('ba1_ibmx_v').textContent=ful(ibmx); document.getElementById('ba1_ibmx_t').textContent=ful(ibmx*n);
+  const y27=v*10e-6/1e-3*1e6; document.getElementById('ba1_y27_v').textContent=ful(y27); document.getElementById('ba1_y27_t').textContent=ful(y27*n);
+  const sb=v*10e-6/10e-3*1e6; document.getElementById('ba1_sb_v').textContent=ful(sb); document.getElementById('ba1_sb_t').textContent=ful(sb*n);
+  updateSummary();
+}
+
+function calcBA2() {
+  const v = parseFloat(document.getElementById('ba2_vol').value)||20;
+  const n = parseFloat(document.getElementById('ba2_times').value)||1;
+  document.getElementById('ba2_total').textContent = fml(v*n);
+  document.getElementById('ba2_dm_v').textContent = fml(v);
+  document.getElementById('ba2_dm_t').textContent = fml(v*n);
+  const igf=v*200e-9/100e-6*1e6; document.getElementById('ba2_igf_v').textContent=ful(igf); document.getElementById('ba2_igf_t').textContent=ful(igf*n);
+  const fgf=v*8e-9/100e-6*1e6; document.getElementById('ba2_fgf_v').textContent=ful(fgf); document.getElementById('ba2_fgf_t').textContent=ful(fgf*n);
+  const rosi=v*2e-6/5e-3*1e6; document.getElementById('ba2_rosi_v').textContent=ful(rosi); document.getElementById('ba2_rosi_t').textContent=ful(rosi*n);
+  const bmp7=v*100e-9/100e-6*1e6; document.getElementById('ba2_bmp7_v').textContent=ful(bmp7); document.getElementById('ba2_bmp7_t').textContent=ful(bmp7*n);
+  const dex=v*1e-6/5e-3*1e6; document.getElementById('ba2_dex_v').textContent=ful(dex); document.getElementById('ba2_dex_t').textContent=ful(dex*n);
+  const t3=v*1e-9/100e-9*1e6; document.getElementById('ba2_t3_v').textContent=ful(t3); document.getElementById('ba2_t3_t').textContent=ful(t3*n);
+  const ibmx=v*500e-6/500e-3*1e6; document.getElementById('ba2_ibmx_v').textContent=ful(ibmx); document.getElementById('ba2_ibmx_t').textContent=ful(ibmx*n);
+  const y27=v*10e-6/1e-3*1e6; document.getElementById('ba2_y27_v').textContent=ful(y27); document.getElementById('ba2_y27_t').textContent=ful(y27*n);
+  const lip=v/500*1e6; document.getElementById('ba2_lip_v').textContent=ful(lip); document.getElementById('ba2_lip_t').textContent=ful(lip*n);
+  updateSummary();
+}
+
+calcDM(); calcCMM(); calcMIM(); calcPIM(); calcBA1(); calcBA2();
+
+function exportPDF() {
+  const now = new Date();
+  const dateStr = now.getFullYear() + '/' + String(now.getMonth()+1).padStart(2,'0') + '/' + String(now.getDate()).padStart(2,'0');
+  const timeStr = String(now.getHours()).padStart(2,'0') + ':' + String(now.getMinutes()).padStart(2,'0');
+
+  function getVal(id) { const el = document.getElementById(id); return el ? el.value : '—'; }
+  function getTable(id) { const el = document.getElementById(id); return el ? (el.querySelector('table') || {outerHTML:''}).outerHTML : ''; }
+  function getNotes(id) { const el = document.getElementById(id); return el ? (el.querySelector('.notes-box') || {outerHTML:''}).outerHTML : ''; }
+
+  const stages = [
+    { id:'cmm', label:'CMM · Cell Maintenance Medium', badge:'b-purple', badgeText:'CMM' },
+    { id:'mim', label:'MIM · Mesoderm Induction Medium', badge:'b-teal', badgeText:'MIM' },
+    { id:'pim', label:'PMM · Paraxial Mesoderm Medium', badge:'b-blue', badgeText:'PMM' },
+    { id:'ba1', label:'BA1 · Brown Adipocyte Priming Medium', badge:'b-amber', badgeText:'BA1' },
+    { id:'ba2', label:'BA2 · Brown Adipocyte Maturation Medium', badge:'b-coral', badgeText:'BA2' },
+  ];
+
+  const badgeColors = {
+    'b-purple': 'background:#EEEDFE;color:#3C3489;',
+    'b-teal':   'background:#E1F5EE;color:#085041;',
+    'b-blue':   'background:#E6F1FB;color:#0C447C;',
+    'b-amber':  'background:#FAEEDA;color:#633806;',
+    'b-coral':  'background:#FAECE7;color:#712B13;',
+  };
+
+  const dmVol = getVal('dm_vol');
+  const dmTable = getTable('dm');
+  const dmNotes = getNotes('dm');
+
+  let stageBlocks = '';
+  stages.forEach((s, i) => {
+    const vol = getVal(s.id+'_vol');
+    const times = getVal(s.id+'_times');
+    const total = (parseFloat(vol)*parseFloat(times)).toFixed(1);
+    stageBlocks += `
+    <div class="stage-block" style="page-break-before:always;">
+      <div class="stage-header">
+        <span class="stage-title">${s.label}</span>
+        <span class="stage-badge" style="${badgeColors[s.badge]}">${s.badgeText}</span>
+      </div>
+      <div class="params">
+        <span>單次體積：${vol} ml</span>
+        <span>換液次數：${times} 次</span>
+        <span>總量：${total} ml</span>
+        <span style="color:#0F6E56;">DM 用量：${total} ml</span>
+      </div>
+      ${getTable(s.id)}
+      ${getNotes(s.id)}
+    </div>`;
+  });
+
+  // DM summary chips
+  const cmmDM = (parseFloat(getVal('cmm_vol'))*parseFloat(getVal('cmm_times'))).toFixed(1);
+  const mimDM = (parseFloat(getVal('mim_vol'))*parseFloat(getVal('mim_times'))).toFixed(1);
+  const pimDM = (parseFloat(getVal('pim_vol'))*parseFloat(getVal('pim_times'))).toFixed(1);
+  const ba1DM = (parseFloat(getVal('ba1_vol'))*parseFloat(getVal('ba1_times'))).toFixed(1);
+  const ba2DM = (parseFloat(getVal('ba2_vol'))*parseFloat(getVal('ba2_times'))).toFixed(1);
+  const totalDM = (parseFloat(cmmDM)+parseFloat(mimDM)+parseFloat(pimDM)+parseFloat(ba1DM)+parseFloat(ba2DM));
+  const bufferDM = (totalDM*1.1).toFixed(1);
+
+  const html = `<!DOCTYPE html><html lang="zh-TW"><head><meta charset="UTF-8">
+<title>棕色脂肪分化試劑配製表</title>
+<style>
+  @page { size: A4; margin: 18mm 16mm 18mm 16mm; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Arial, Helvetica, sans-serif; font-size: 11px; color: #1a1815; background: #fff; }
+  .doc-header { border-bottom: 2px solid #0F6E56; padding-bottom: 10px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: flex-end; }
+  .doc-header h1 { font-size: 16px; font-weight: bold; color: #0F6E56; }
+  .doc-header .meta { font-size: 10px; color: #7a7570; text-align: right; line-height: 1.6; }
+  .dm-summary { background: #EAF3DE; border: 1px solid #97C459; border-radius: 6px; padding: 12px 14px; margin-bottom: 16px; }
+  .dm-summary h3 { font-size: 11px; font-weight: bold; color: #27500A; margin-bottom: 8px; }
+  .dm-chips { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+  .dm-chip { background: #fff; border: 1px solid #97C459; border-radius: 4px; padding: 5px 10px; }
+  .dm-chip .lbl { font-size: 9px; color: #7a7570; }
+  .dm-chip .val { font-family: monospace; font-size: 13px; font-weight: bold; color: #27500A; }
+  .dm-total { font-size: 11px; color: #27500A; border-top: 1px solid #97C459; padding-top: 7px; }
+  .dm-total strong { font-family: monospace; font-size: 14px; }
+  .stage-block { margin-bottom: 18px; }
+  .stage-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+  .stage-title { font-size: 12px; font-weight: bold; }
+  .stage-badge { font-size: 9px; font-weight: bold; padding: 2px 8px; border-radius: 10px; }
+  .params { font-size: 10px; color: #7a7570; margin-bottom: 6px; }
+  .params span { background: #f5f3ee; padding: 2px 8px; border-radius: 4px; margin-right: 5px; }
+  table { width: 100%; border-collapse: collapse; font-size: 10px; margin-bottom: 6px; }
+  th { background: #f5f3ee; padding: 4px 7px; text-align: left; font-size: 9px; font-weight: bold; text-transform: uppercase; color: #7a7570; border-bottom: 1px solid #c8c2b8; letter-spacing: 0.04em; }
+  td { padding: 4px 7px; border-bottom: 1px solid #e2ddd6; vertical-align: middle; }
+  tr:last-child td { border-bottom: none; }
+  .r-name { font-weight: bold; }
+  .r-cat, .r-warn { font-size: 9px; color: #b0aaa4; font-family: monospace; display: block; }
+  .r-warn { color: #BA7517; }
+  .calc-val { font-family: monospace; font-weight: bold; }
+  .calc-total { font-family: monospace; font-weight: bold; color: #0F6E56; }
+  .dm-row td { background: #f0fdf4; }
+  .dm-row .calc-total { color: #27500A; }
+  .notes-box { background: #fafaf8; border: 1px solid #e2ddd6; border-radius: 5px; padding: 6px 10px; margin-top: 5px; }
+  .notes-title { font-size: 9px; font-weight: bold; text-transform: uppercase; color: #b0aaa4; margin-bottom: 4px; letter-spacing: 0.06em; }
+  .note-item { font-size: 9.5px; color: #7a7570; padding: 2px 0 2px 10px; position: relative; border-bottom: 1px solid #e2ddd6; line-height: 1.5; }
+  .note-item:last-child { border-bottom: none; }
+  .note-item::before { content: "—"; position: absolute; left: 0; }
+  .note-warn { color: #BA7517; }
+  .note-warn::before { content: "⚠"; }
+  .footer { margin-top: 16px; border-top: 1px solid #e2ddd6; padding-top: 7px; font-size: 9px; color: #b0aaa4; display: flex; justify-content: space-between; }
+</style></head><body>
+
+<div class="doc-header">
+  <div>
+    <h1>棕色脂肪分化試劑配製表</h1>
+    <div style="font-size:11px;color:#7a7570;margin-top:3px;">iPSC → Brown Adipocyte Protocol · DM → CMM → MIM → PMM → BA1 → BA2</div>
+  </div>
+  <div class="meta">
+    列印日期：${dateStr} ${timeStr}<br>
+    版本：v1.0（天數待定版）<br>
+    僅供實驗室內部使用
+  </div>
+</div>
+
+<!-- DM Summary -->
+<div class="dm-summary">
+  <h3>DM（Defined Base Medium）用量總覽</h3>
+  <div class="dm-chips">
+    <div class="dm-chip"><div class="lbl">CMM</div><div class="val">${cmmDM} ml</div></div>
+    <div class="dm-chip"><div class="lbl">MIM</div><div class="val">${mimDM} ml</div></div>
+    <div class="dm-chip"><div class="lbl">PMM</div><div class="val">${pimDM} ml</div></div>
+    <div class="dm-chip"><div class="lbl">BA1</div><div class="val">${ba1DM} ml</div></div>
+    <div class="dm-chip"><div class="lbl">BA2</div><div class="val">${ba2DM} ml</div></div>
+  </div>
+  <div class="dm-total">
+    DM 總需求量：<strong>${totalDM.toFixed(1)} ml</strong>
+    &nbsp;→&nbsp; 建議配製（+10% 緩衝）：<strong>${bufferDM} ml</strong>
+  </div>
+</div>
+
+<!-- DM Recipe -->
+<div class="stage-block" style="page-break-before:always;">
+  <div class="stage-header">
+    <span class="stage-title">Defined Base Medium (DM) · 配製體積：${dmVol} ml</span>
+    <span class="stage-badge" style="background:#EAF3DE;color:#27500A;">基礎培養基</span>
+  </div>
+  ${dmTable}
+  ${dmNotes}
+</div>
+
+${stageBlocks}
+
+<div class="footer">
+  <span>棕色脂肪分化試劑配製表 · iPSC → Brown Adipocyte</span>
+  <span>列印時間：${dateStr} ${timeStr} · v1.0</span>
+</div>
+
+</body></html>`;
+
+  const win = window.open('', '_blank');
+  win.document.write(html);
+  win.document.close();
+  win.onload = function() { win.print(); };
+}
+</script>
+</body>
+</html>
